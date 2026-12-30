@@ -160,7 +160,7 @@ function SearchFlow({ filters, setFilters, setCuisine, initialScreen }: SearchFl
     case 'permission-pending':
       content = (
         <View style={styles.pendingContainer}>
-          <ActivityIndicator size="large" color={colors.primary} />
+          <ActivityIndicator size="large" color={colors.magenta} />
         </View>
       );
       break;
@@ -271,7 +271,7 @@ function MainFlow() {
     if (preActiveScreen === 'checking') {
       content = (
         <View style={styles.pendingContainer}>
-          <ActivityIndicator size="large" color={colors.primary} />
+          <ActivityIndicator size="large" color={colors.magenta} />
         </View>
       );
     } else if (preActiveScreen === 'permission') {
@@ -323,6 +323,6 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.cream },
-  pendingContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cream },
+  container: { flex: 1, backgroundColor: colors.coconut },
+  pendingContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.coconut },
 });
