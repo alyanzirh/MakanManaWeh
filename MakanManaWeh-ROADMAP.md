@@ -20,6 +20,8 @@ Google Places API (New) for restaurant data.
 - [x] Claude Code connected to the project folder via Claude Desktop
 - [x] First clean run confirmed in Expo Go (no build errors)
 - [x] App icon + splash screen
+- [x] Web version published at https://nak-makan-mana.expo.app — the main way
+      to use the app, on an iPhone from the Home Screen
 - [ ] Apple Developer Program enrollment ($99/yr — required before TestFlight/App Store)
 
 ## Phase 1 — Design
@@ -92,6 +94,38 @@ Open decisions:
 
 ## Phase 4 — Deploy
 *Where: terminal / Claude Code, App Store Connect*
+
+Web comes first, because the main goal is using the app on an iPhone without an
+App Store release. iOS and Android stay ready in the code.
+
+### Web
+
+- [x] iPhone Home Screen setup: icon, name and full-screen mode (`public/`)
+- [x] Published with EAS Hosting at https://nak-makan-mana.expo.app
+      (30 December 2026). Public to anyone with the link, not listed in search
+- [x] Separate Google key that only works from that address, kept in
+      `.env.production.local` (not in git)
+- [x] Nearby Search limited to 30 requests a day, shared by everyone using it
+- [ ] Check on a real iPhone: Safari, Home Screen, location, notch and bottom
+      bar, opening Maps and coming back
+
+To publish an update, run these, checking the preview link before the last one.
+Real searches only work on the main address, so expect them to fail on a preview:
+
+```bash
+npx expo export --platform web
+npx eas-cli deploy
+npx eas-cli deploy:alias --prod --id <id from the preview link>
+```
+
+### Android
+
+- [x] Test builds from 3 November 2026 kept for now, along with the original
+      Google key they use. They have the old name and design
+- [ ] New test build with the new design and an Android-only Google key, then
+      retire the original key
+
+### iOS
 
 - [ ] Enroll in the Apple Developer Program
 - [ ] `eas build --platform ios` — cloud-compiled, no Mac needed
