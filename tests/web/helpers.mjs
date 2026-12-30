@@ -41,5 +41,5 @@ export async function openApp(browser, { onSearch, init, initArg }) {
 }
 
 export async function search(page) {
-  await page.getByText('find restaurants').click({ timeout: 30000 });
+  await page.getByText('find my food').click({ timeout: 30000 });
 }

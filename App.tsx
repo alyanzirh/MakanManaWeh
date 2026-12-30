@@ -38,7 +38,7 @@ interface SearchFlowProps {
 }
 
 // Only mounted once the user has taken an action that justifies asking for
-// location (tapping "allow location", or "find restaurants" having skipped
+// location (tapping "allow location", or "find my food" having skipped
 // permission) — mounting useWheel() is what triggers the OS location prompt,
 // so this component's own mount timing IS the tap-gate.
 function SearchFlow({ filters, setFilters, setCuisine, initialScreen }: SearchFlowProps) {
@@ -218,8 +218,8 @@ function SearchFlow({ filters, setFilters, setCuisine, initialScreen }: SearchFl
 }
 
 // Owns filters (safe to use before useWheel exists) and decides when it's
-// time to mount SearchFlow — either "allow location" was tapped, or "find
-// restaurants" was tapped having skipped permission. Either way, the OS
+// time to mount SearchFlow — either "allow location" was tapped, or "find my
+// food" was tapped having skipped permission. Either way, the OS
 // location prompt only fires once SearchFlow (and therefore useWheel/
 // useLocation) actually mounts, not before.
 function MainFlow() {

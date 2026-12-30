@@ -1,10 +1,13 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Slider from '@react-native-community/slider';
+import { Button } from '../components/Button';
+import { Chip } from '../components/Chip';
+import { Layer } from '../components/Layer';
 import { Mascot } from '../components/Mascot';
 import { CUISINE_OPTIONS } from '../constants/cuisines';
-import { CuisineId, Filters, WheelSize } from '../types';
-import { colors, componentTokens } from '../theme/theme';
+import { Filters, WheelSize } from '../types';
+import { colors, componentTokens, onColor, text, Tone } from '../theme/theme';
 
 interface Props {
   filters: Filters;
@@ -14,101 +17,98 @@ interface Props {
 
 const WHEEL_SIZES: WheelSize[] = ['few', 'some', 'lots'];
 
+interface QuestionProps {
+  tone: Tone;
+  title: string;
+  // The current answer, for controls that don't spell it out themselves.
+  answer?: string;
+  children: React.ReactNode;
+}
+
+function Question({ tone, title, answer, children }: QuestionProps) {
+  return (
+    <Layer tone={tone} style={styles.question}>
+      <View style={styles.titleRow}>
+        <Text role="heading" style={[text.question, styles.title, { color: onColor[tone] }]}>
+          {title}
+        </Text>
+        {answer ? <Text style={[text.question, { color: onColor[tone] }]}>{answer}</Text> : null}
+      </View>
+      {children}
+    </Layer>
+  );
+}
+
 export function SetupScreen({ filters, onChangeFilters, onSubmit }: Props) {
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <View style={styles.header}>
-        <Mascot variant="setupIcon" size={44} />
-        <Text style={styles.heading}>okay, tell us more!</Text>
-      </View>
-
-      <View style={styles.labelRow}>
-        <Text style={styles.label}>how far can we go?</Text>
-        <Text style={styles.radiusValue}>{filters.radiusKm} km</Text>
-      </View>
-      <Slider
-        minimumValue={1}
-        maximumValue={10}
-        step={1}
-        value={filters.radiusKm}
-        onValueChange={(radiusKm) => onChangeFilters({ ...filters, radiusKm })}
-        minimumTrackTintColor={colors.primary}
-        maximumTrackTintColor={colors.sand}
-        thumbTintColor={colors.primary}
-        style={styles.slider}
-      />
-      <View style={styles.captionRow}>
-        <Text style={styles.captionText}>1 km</Text>
-        <Text style={styles.captionText}>10 km</Text>
-      </View>
-
-      <Text style={styles.label}>what are you craving?</Text>
-      <View style={styles.chipRow}>
-        {CUISINE_OPTIONS.map((option) => {
-          const selected = filters.cuisine === option.id;
-          return (
-            <Pressable
-              key={option.id}
-              onPress={() => onChangeFilters({ ...filters, cuisine: option.id as CuisineId })}
-              style={[styles.chip, { backgroundColor: selected ? componentTokens.chip.bgSelected : componentTokens.chip.bgUnselected }]}
-            >
-              <Text style={[styles.chipText, { color: selected ? componentTokens.chip.textSelected : colors.bodyTextOnCream }]}>
-                {option.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      <Text style={styles.label}>how many options?</Text>
-      <View style={styles.segmentTrack}>
-        {WHEEL_SIZES.map((size) => {
-          const selected = filters.wheelSize === size;
-          return (
-            <Pressable
-              key={size}
-              onPress={() => onChangeFilters({ ...filters, wheelSize: size })}
-              style={[styles.segment, { backgroundColor: selected ? colors.primary : 'transparent' }]}
-            >
-              <Text style={[styles.segmentText, { color: selected ? colors.white : colors.bodyTextOnCream }]}>{size}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      <View style={styles.sizeCaptionRow}>
-        {WHEEL_SIZES.map((size) => (
-          <Text key={size} style={styles.segmentCaption}>
-            max {componentTokens.sizeCaps[size]}
+    <View style={styles.container}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} alwaysBounceVertical={false}>
+        <View style={styles.header}>
+          <Mascot variant="setupIcon" size={76} />
+          <Text role="heading" style={styles.heading}>
+            {'okay,\nbe honest.'}
           </Text>
-        ))}
-      </View>
+        </View>
 
-      <Pressable style={styles.submitButton} onPress={onSubmit}>
-        <Text style={styles.submitText}>find restaurants</Text>
-      </Pressable>
-    </ScrollView>
+        <Question tone="pink" title="how far, really?" answer={`${filters.radiusKm} km`}>
+          <Slider
+            aria-label="how far, in kilometres"
+            minimumValue={1}
+            maximumValue={10}
+            step={1}
+            value={filters.radiusKm}
+            onValueChange={(radiusKm) => onChangeFilters({ ...filters, radiusKm })}
+            minimumTrackTintColor={colors.magenta}
+            maximumTrackTintColor={colors.coconut}
+            thumbTintColor={colors.magenta}
+            style={styles.slider}
+          />
+        </Question>
+
+        <Question tone="coconut" title="craving apa?">
+          <View role="radiogroup" aria-label="craving apa?" style={styles.cuisines}>
+            {CUISINE_OPTIONS.map(({ id, label }) => (
+              <Chip
+                key={id}
+                label={label}
+                selected={filters.cuisine === id}
+                onPress={() => onChangeFilters({ ...filters, cuisine: id })}
+              />
+            ))}
+          </View>
+        </Question>
+
+        <Question tone="pink" title="how many layers?" answer={`up to ${componentTokens.sizeCaps[filters.wheelSize]}`}>
+          <View role="radiogroup" aria-label="how many layers?" style={styles.sizes}>
+            {WHEEL_SIZES.map((size) => (
+              <Chip
+                key={size}
+                stretch
+                label={size}
+                selected={filters.wheelSize === size}
+                onPress={() => onChangeFilters({ ...filters, wheelSize: size })}
+              />
+            ))}
+          </View>
+        </Question>
+      </ScrollView>
+      {/* outside the scroll area, so it is always in reach */}
+      <Button kind="slab" tone="pandan" label="find my food" onPress={onSubmit} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.cream },
-  content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 24 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 20 },
-  heading: { fontFamily: 'Fredoka_700Bold', fontSize: 15, color: colors.primary },
-  labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 },
-  label: { fontFamily: 'Quicksand_700Bold', fontSize: 12, color: colors.bodyTextOnCream, marginBottom: 8 },
-  radiusValue: { fontFamily: 'Fredoka_700Bold', fontSize: 13, color: colors.primary },
-  slider: { width: '100%', marginBottom: 4 },
-  captionRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 18 },
-  captionText: { fontFamily: 'Quicksand_500Medium', fontSize: 9, color: colors.sliderCaption },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 20 },
-  chip: { borderRadius: componentTokens.chip.radius, paddingVertical: 8, paddingHorizontal: 14 },
-  chipText: { fontFamily: 'Quicksand_700Bold', fontSize: 12 },
-  segmentTrack: { flexDirection: 'row', gap: 6, backgroundColor: colors.sand, borderRadius: 14, padding: 4, marginBottom: 6 },
-  segment: { flex: 1, alignItems: 'center', paddingVertical: 7, borderRadius: 11 },
-  segmentText: { fontFamily: 'Quicksand_700Bold', fontSize: 11 },
-  sizeCaptionRow: { flexDirection: 'row', justifyContent: 'space-around', marginBottom: 18 },
-  segmentCaption: { fontFamily: 'Quicksand_500Medium', fontSize: 9, color: colors.segmentCaption },
-  submitButton: { backgroundColor: colors.primary, borderRadius: 99, paddingVertical: 13, alignItems: 'center' },
-  submitText: { fontFamily: 'Quicksand_700Bold', color: colors.white, fontSize: 14 },
+  container: { flex: 1, backgroundColor: colors.coconut },
+  scroll: { flex: 1 },
+  content: { flexGrow: 1 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 24, paddingVertical: 20 },
+  heading: { ...text.title, flex: 1, fontSize: 34, lineHeight: 36, color: colors.magenta },
+  // The three questions share whatever height is left over.
+  question: { flexGrow: 1, gap: 10, paddingVertical: 16 },
+  titleRow: { flexDirection: 'row', alignItems: 'baseline', gap: 12 },
+  title: { flex: 1 },
+  slider: { width: '100%', height: 44 },
+  cuisines: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  sizes: { flexDirection: 'row', gap: 10 },
 });
