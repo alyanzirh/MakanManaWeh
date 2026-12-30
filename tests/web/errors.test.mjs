@@ -75,7 +75,7 @@ describe('when something fails', { concurrency: true }, () => {
       window.__fixed = true;
     });
     await page.getByText('try again', { exact: true }).click();
-    await page.getByText('found 6 restaurants nearby!').waitFor({ timeout: 8000 });
+    await page.getByText('found 6 places').waitFor({ timeout: 8000 });
     assert.equal(new Set(searches).size, 1, 'the retry should use the same filters');
   }
 
@@ -134,7 +134,7 @@ describe('when something fails', { concurrency: true }, () => {
       window.__permission = 'prompt';
     });
     await page.getByText('try again', { exact: true }).click();
-    await page.getByText('found 6 restaurants nearby!').waitFor({ timeout: 8000 });
+    await page.getByText('found 6 places').waitFor({ timeout: 8000 });
   });
 
   it('notices when denied location is allowed', async () => {
@@ -144,6 +144,6 @@ describe('when something fails', { concurrency: true }, () => {
     });
     await page.getByText("you're all set!").waitFor({ timeout: 8000 });
     await page.getByText("let's go!").click();
-    await page.getByText('found 6 restaurants nearby!').waitFor({ timeout: 8000 });
+    await page.getByText('found 6 places').waitFor({ timeout: 8000 });
   });
 });

@@ -1,7 +1,8 @@
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Button } from '../components/Button';
 import { Mascot } from '../components/Mascot';
-import { colors } from '../theme/theme';
+import { colors, text } from '../theme/theme';
 
 interface Props {
   radiusKm: number;
@@ -10,36 +11,125 @@ interface Props {
   onSpinNow: () => void;
 }
 
-// No separate spinner here — the mascot's own moving eyes and mouth
-// (see Mascot's "loading" variant) already carry the "in
-// progress" signal, so a second looping affordance would just compete
-// with it for attention.
+const SEARCHING_LAYERS = 6;
+const CYCLE_MS = 3600;
+const STAGGER_MS = 180;
+
+const layerColor = (index: number) => (index % 2 ? colors.coconut : colors.pink);
+
+// Layers that keep sliding in from the right, resting, and leaving to the
+// left, from the bottom up. Loops until the search is done.
+function SearchingLayers() {
+  const { width } = useWindowDimensions();
+  const cycles = useRef(Array.from({ length: SEARCHING_LAYERS }, () => new Animated.Value(0))).current;
+
+  useEffect(() => {
+    let cancelled = false;
+    const animation = Animated.parallel(
+      cycles.map((cycle, i) =>
+        Animated.sequence([
+          Animated.delay((SEARCHING_LAYERS - 1 - i) * STAGGER_MS),
+          Animated.loop(
+            Animated.timing(cycle, { toValue: 1, duration: CYCLE_MS, easing: Easing.linear, useNativeDriver: true })
+          ),
+        ])
+      )
+    );
+    AccessibilityInfo.isReduceMotionEnabled()
+      .catch(() => false)
+      .then((reduceMotion) => {
+        if (cancelled) return;
+        // halfway through a cycle, every layer is resting in place
+        if (reduceMotion) cycles.forEach((cycle) => cycle.setValue(0.5));
+        else animation.start();
+      });
+    return () => {
+      cancelled = true;
+      animation.stop();
+    };
+  }, [cycles]);
+
+  return (
+    <>
+      {cycles.map((cycle, i) => (
+        <Animated.View
+          key={i}
+          style={[
+            styles.layer,
+            {
+              backgroundColor: layerColor(i),
+              transform: [
+                {
+                  translateX: cycle.interpolate({
+                    inputRange: [0, 0.14, 0.86, 1],
+                    outputRange: [width, 0, 0, -width],
+                  }),
+                },
+              ],
+            },
+          ]}
+        />
+      ))}
+    </>
+  );
+}
+
+function getCopy({ radiusKm, isReady, foundCount }: Pick<Props, 'radiusKm' | 'isReady' | 'foundCount'>) {
+  if (!isReady) {
+    return { heading: 'hang on,\nstacking layers.', subcopy: `looking within ${radiusKm} km` };
+  }
+  // Nothing to peel with a single restaurant, so it isn't a contest.
+  if (foundCount === 1) {
+    return { heading: 'one layer.\nthat settles it.', subcopy: `found 1 place within ${radiusKm} km`, button: 'show me' };
+  }
+  return {
+    heading: `${foundCount} layers.\nonly one wins.`,
+    subcopy: `found ${foundCount} places within ${radiusKm} km`,
+    button: 'start peeling',
+  };
+}
+
+// No separate spinner here — the layers and the mascot (see its "loading"
+// variant) already carry the "in progress" signal.
 export function LoadingScreen({ radiusKm, isReady, foundCount, onSpinNow }: Props) {
+  const { height } = useWindowDimensions();
+  const { heading, subcopy, button } = getCopy({ radiusKm, isReady, foundCount });
+  const layerCount = isReady ? foundCount : SEARCHING_LAYERS;
+  // Few layers stay layer-sized; many share the space.
+  const stackHeight = Math.min(layerCount * 60, height * 0.36);
+
   return (
     <View style={styles.container}>
-      <Mascot variant="loading" size={140} animated={!isReady} />
-      {isReady ? (
-        <>
-          <Text style={styles.heading}>found {foundCount} restaurants nearby!</Text>
-          <Text style={styles.subcopy}>ready to see where you're eating?</Text>
-          <Pressable style={styles.spinButton} onPress={onSpinNow}>
-            <Text style={styles.spinButtonText}>spin it!</Text>
-          </Pressable>
-        </>
-      ) : (
-        <>
-          <Text style={styles.heading}>hang on, finding restaurants...</Text>
-          <Text style={styles.subcopy}>scanning within {radiusKm} km</Text>
-        </>
-      )}
+      <View style={styles.header} aria-live="polite">
+        <Text role="heading" style={styles.heading}>
+          {heading}
+        </Text>
+        <Text style={styles.subcopy}>{subcopy}</Text>
+      </View>
+      <View style={styles.mascot}>
+        <Mascot variant="loading" size={Math.min(140, height * 0.18)} animated={!isReady} />
+      </View>
+      <View style={[styles.stack, { height: stackHeight }]}>
+        {isReady ? (
+          Array.from({ length: foundCount }, (_, i) => (
+            <View key={i} style={[styles.layer, { backgroundColor: layerColor(i) }]} />
+          ))
+        ) : (
+          <SearchingLayers />
+        )}
+      </View>
+      {button ? <Button kind="slab" tone="pandan" label={button} onPress={onSpinNow} /> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.inkDark, padding: 24 },
-  heading: { fontFamily: 'Fredoka_700Bold', fontSize: 15, color: colors.white, textAlign: 'center', marginTop: 8, marginBottom: 8 },
-  subcopy: { fontFamily: 'Quicksand_500Medium', fontSize: 12, color: colors.loadingSubcopy, textAlign: 'center' },
-  spinButton: { backgroundColor: colors.accent, borderRadius: 99, paddingVertical: 13, paddingHorizontal: 40, marginTop: 22 },
-  spinButtonText: { fontFamily: 'Quicksand_700Bold', color: colors.spinItText, fontSize: 14 },
+  container: { flex: 1, backgroundColor: colors.coconut },
+  header: { paddingHorizontal: 24, paddingTop: 36 },
+  heading: { ...text.title, color: colors.magenta },
+  subcopy: { ...text.body, color: colors.plum, marginTop: 8 },
+  // Takes the spare height, with the mascot standing on top of the stack.
+  mascot: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
+  stack: { flexShrink: 1, overflow: 'hidden' },
+  layer: { flex: 1 },
 });

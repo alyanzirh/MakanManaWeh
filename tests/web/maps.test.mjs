@@ -30,7 +30,7 @@ describe('open in maps links to the exact branch', { concurrency: true }, () => 
         init: recordOpenedLinks,
       });
       await search(page);
-      await page.getByText('spin it!').click();
+      await page.getByText('show me').click();
       await page.getByText('jom, open maps').click({ timeout: 10000 });
 
       const opened = await page.evaluate(() => window.__opened);

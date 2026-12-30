@@ -44,7 +44,7 @@ async function readWinner(page) {
 async function openReady(browser, count) {
   const page = await openApp(browser, { onSearch: respondWith(places(count)), init: recordOpenedLinks });
   await search(page);
-  await page.getByText('spin it!').waitFor();
+  await page.getByText(count > 1 ? 'start peeling' : 'show me').waitFor();
   return page;
 }
 
@@ -68,7 +68,7 @@ describe('peeling', { concurrency: true }, () => {
   for (const count of [2, 3, 10]) {
     it(`leaves only the winner out of ${count}, every time`, async () => {
       const page = await openReady(browser, count);
-      for (const button of ['spin it!', 'peel again lah']) {
+      for (const button of ['start peeling', 'peel again lah']) {
         await page.getByText(button).click();
         const seen = await page.evaluate(watchPeeling, RESULT);
         const winner = await readWinner(page);
@@ -84,7 +84,7 @@ describe('peeling', { concurrency: true }, () => {
 
   it('can be skipped', async () => {
     const page = await openReady(browser, 10);
-    await page.getByText('spin it!').click();
+    await page.getByText('start peeling').click();
     await page.getByText('just tell me').click();
     await page.getByText(RESULT).waitFor({ timeout: 1500 }); // a full peel takes over 4 seconds
     assert.match(await readWinner(page), /^Place \d+$/);
@@ -92,7 +92,7 @@ describe('peeling', { concurrency: true }, () => {
 
   it('goes straight to the result with one restaurant', async () => {
     const page = await openReady(browser, 1);
-    await page.getByText('spin it!').click();
+    await page.getByText('show me').click();
     await page.getByText(RESULT).waitFor({ timeout: 1500 });
     assert.equal(await readWinner(page), 'Place 1');
   });
@@ -100,7 +100,7 @@ describe('peeling', { concurrency: true }, () => {
   it('goes straight to the result when motion is reduced', async () => {
     const page = await openReady(browser, 10);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.getByText('spin it!').click();
+    await page.getByText('start peeling').click();
     await page.getByText(RESULT).waitFor({ timeout: 1500 });
     assert.match(await readWinner(page), /^Place \d+$/);
   });
