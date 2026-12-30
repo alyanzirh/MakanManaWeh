@@ -7,9 +7,28 @@ import { useLocation } from './useLocation';
 export interface ReelNeighbors {
   // Display order top-to-bottom: before[0] is furthest above the winner,
   // before[1] sits directly above it; after[0] sits directly below,
-  // after[1] is furthest below.
-  before: [Restaurant, Restaurant];
-  after: [Restaurant, Restaurant];
+  // after[1] is furthest below. A slot is null when there aren't enough
+  // other restaurants to fill it.
+  before: [Restaurant | null, Restaurant | null];
+  after: [Restaurant | null, Restaurant | null];
+}
+
+// Fills the slots closest to the winner first, wrapping around the list, and
+// never uses a restaurant twice.
+function pickNeighbors(items: Restaurant[], winnerIndex: number): ReelNeighbors {
+  const n = items.length;
+  const used = new Set([winnerIndex]);
+  const take = (offset: number): Restaurant | null => {
+    const index = (((winnerIndex + offset) % n) + n) % n;
+    if (used.has(index)) return null;
+    used.add(index);
+    return items[index];
+  };
+  const above = take(-1);
+  const below = take(1);
+  const farAbove = take(-2);
+  const farBelow = take(2);
+  return { before: [farAbove, above], after: [below, farBelow] };
 }
 
 // Mounting this hook is what triggers useLocation's permission prompt (it
@@ -61,11 +80,7 @@ export function useWheel(filters: Filters) {
     if (n === 0) return;
 
     const targetIndex = Math.floor(Math.random() * n);
-    const at = (offset: number) => items[((targetIndex + offset) % n + n) % n];
-    const neighbors: ReelNeighbors = {
-      before: [at(-2), at(-1)],
-      after: [at(1), at(2)],
-    };
+    const neighbors = pickNeighbors(items, targetIndex);
 
     setReelItems(items);
     setWinner(null);

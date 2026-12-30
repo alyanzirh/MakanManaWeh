@@ -37,7 +37,10 @@ function CheckIcon() {
   );
 }
 
-function Row({ restaurant, nameStyle, dimmed }: { restaurant: Restaurant; nameStyle: object; dimmed?: boolean }) {
+// A null restaurant is an empty slot: a blank row that still takes up its
+// height, so everything else stays lined up with the highlight window.
+function Row({ restaurant, nameStyle, dimmed }: { restaurant: Restaurant | null; nameStyle: object; dimmed?: boolean }) {
+  if (!restaurant) return <View style={styles.row} />;
   return (
     <View style={[styles.row, dimmed && styles.dimmedRow]}>
       <View style={styles.emptyIcon} />
@@ -66,7 +69,7 @@ type Props = ScrollingProps | LandedProps;
 // highlight window — per the design, this motion has no relation to the
 // eventual winner, which is precomputed elsewhere (see useWheel.landOnReel).
 // 'landed' (Result): the highlight window now holds the real winner, with
-// two dimmed neighbor rows above/below.
+// up to two dimmed neighbor rows above/below.
 export function Reel(props: Props) {
   const [stepIndex, setStepIndex] = useState(0);
 
@@ -82,8 +85,11 @@ export function Reel(props: Props) {
   }, [props.mode]);
 
   if (props.mode === 'scrolling') {
-    const stripItems =
-      props.items.length > 0 ? Array.from({ length: 40 }, (_, i) => props.items[i % props.items.length]) : [];
+    // The strip loops, so a list shorter than the visible rows would show the
+    // same restaurant more than once. Blank rows pad it out to one full view.
+    const blanks = Array<null>(Math.max(0, VISIBLE_ROWS - props.items.length)).fill(null);
+    const loopItems: (Restaurant | null)[] = [...props.items, ...blanks];
+    const stripItems = Array.from({ length: 40 }, (_, i) => loopItems[i % loopItems.length]);
 
     return (
       <View style={styles.container}>
