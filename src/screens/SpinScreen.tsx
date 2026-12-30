@@ -1,33 +1,35 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { DecorativeWheel } from '../components/DecorativeWheel';
-import { Reel } from '../components/Reel';
+import { Button } from '../components/Button';
+import { PeelStack } from '../components/PeelStack';
 import { Restaurant } from '../types';
-import { colors, componentTokens } from '../theme/theme';
+import { colors, text } from '../theme/theme';
 
 interface Props {
-  reelItems: Restaurant[];
-  segmentCount: 4 | 6 | 8;
-  onSpinComplete: () => void;
+  layers: Restaurant[];
+  peeledIds: string[];
+  onSkip: () => void;
 }
 
-// The decorative wheel's motion has no relation to the eventual winner —
-// useWheel.landOnReel() already precomputed it before this screen even
-// mounts, and reveals it after a fixed delay; MainFlow watches for that
-// (via `winner`) and transitions away, so onSpinComplete is unused here.
-export function SpinScreen({ reelItems, segmentCount }: Props) {
+// Shows the peeling but doesn't run it: usePeel owns the timing, and App moves
+// on to Result once it reports that peeling is over.
+export function SpinScreen({ layers, peeledIds, onSkip }: Props) {
+  const layersLeft = layers.length - peeledIds.length;
   return (
     <View style={styles.container}>
-      <DecorativeWheel segmentCount={segmentCount} spinning size={componentTokens.wheel.diameterCompact} />
-      <Text style={styles.heading}>and the wheel says...</Text>
-      <Text style={styles.subcopy}>settling on your restaurant</Text>
-      <Reel mode="scrolling" items={reelItems} />
+      <View style={styles.header}>
+        <Text style={styles.heading}>{layersLeft > 1 ? `${layersLeft} layers left` : 'this one.'}</Text>
+        {/* nothing left to skip once the winner is showing */}
+        {layersLeft > 1 ? <Button kind="link" label="just tell me" onPress={onSkip} /> : null}
+      </View>
+      <PeelStack layers={layers} peeledIds={peeledIds} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cream, padding: 24 },
-  heading: { fontFamily: 'Fredoka_700Bold', fontSize: 16, color: colors.ink, marginTop: 14, marginBottom: 4 },
-  subcopy: { fontFamily: 'Quicksand_500Medium', fontSize: 11, color: colors.textMuted, marginBottom: 18 },
+  container: { flex: 1, backgroundColor: colors.coconut },
+  // The link brings its own side padding, so it has none here.
+  header: { minHeight: 96, flexDirection: 'row', alignItems: 'center', paddingTop: 4, paddingLeft: 24 },
+  heading: { ...text.title, flex: 1, fontSize: 25, lineHeight: 28, color: colors.magenta },
 });

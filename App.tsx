@@ -21,7 +21,8 @@ import {
 } from './src/screens';
 import { FadeIn } from './src/components/FadeIn';
 import { useFilters } from './src/hooks/useFilters';
-import { useWheel } from './src/hooks/useWheel';
+import { usePeel } from './src/hooks/usePeel';
+import { pickNeighbors, useWheel } from './src/hooks/useWheel';
 import { CuisineId, Filters } from './src/types';
 import { colors, componentTokens } from './src/theme/theme';
 
@@ -42,6 +43,7 @@ interface SearchFlowProps {
 // so this component's own mount timing IS the tap-gate.
 function SearchFlow({ filters, setFilters, setCuisine, initialScreen }: SearchFlowProps) {
   const wheel = useWheel(filters);
+  const peel = usePeel();
   const [screen, setScreen] = useState<ActiveScreen>(initialScreen);
   const searchAttemptedRef = useRef(false);
 
@@ -97,27 +99,24 @@ function SearchFlow({ filters, setFilters, setCuisine, initialScreen }: SearchFl
   }, [wheel]);
 
   const handleSpinNow = useCallback(() => {
-    wheel.reset();
-    wheel.landOnReel();
+    peel.start(wheel.restaurants);
     setScreen('spin');
-  }, [wheel]);
+  }, [peel.start, wheel.restaurants]);
 
   useEffect(() => {
-    if (screen === 'spin' && !wheel.isSpinning && wheel.winner) {
+    if (screen === 'spin' && !peel.isPeeling && peel.winner) {
       setScreen('result');
     }
-  }, [screen, wheel.isSpinning, wheel.winner]);
+  }, [screen, peel.isPeeling, peel.winner]);
 
   const handleSpinAgain = useCallback(() => {
     if (wheel.restaurants.length > 0) {
-      wheel.reset();
-      wheel.landOnReel();
-      setScreen('spin');
+      handleSpinNow();
     } else {
       searchAttemptedRef.current = false;
       setScreen('loading');
     }
-  }, [wheel]);
+  }, [wheel.restaurants.length, handleSpinNow]);
 
   const handleWidenRadius = useCallback(() => {
     setFilters((prev) => ({ ...prev, radiusKm: prev.radiusKm + 3 }));
@@ -130,17 +129,17 @@ function SearchFlow({ filters, setFilters, setCuisine, initialScreen }: SearchFl
   }, [setCuisine]);
 
   const handleOpenMaps = useCallback(() => {
-    if (!wheel.winner) return;
+    if (!peel.winner) return;
     // The place ID picks the exact branch; a name alone could open any outlet of
     // a chain. Maps still requires query, and falls back to it if the ID fails.
-    const query = encodeURIComponent(wheel.winner.name);
-    const placeId = encodeURIComponent(wheel.winner.id);
+    const query = encodeURIComponent(peel.winner.name);
+    const placeId = encodeURIComponent(peel.winner.id);
     const url = `https://www.google.com/maps/search/?api=1&query=${query}&query_place_id=${placeId}`;
     Linking.openURL(url);
-  }, [wheel.winner]);
+  }, [peel.winner]);
 
-  // From Result and Error — Spin is a deliberate, brief, uninterruptible payoff
-  // moment, so there's no way back mid-spin. Filters are left as-is (not
+  // From Result and Error — Spin is a brief payoff moment that can be skipped
+  // ahead but not cancelled, so there's no way back mid-peel. Filters are left as-is (not
   // reset) since the user isn't wrong, just wants to adjust.
   const handleChangePreferences = useCallback(() => {
     setScreen('setup');
@@ -179,20 +178,14 @@ function SearchFlow({ filters, setFilters, setCuisine, initialScreen }: SearchFl
       );
       break;
     case 'spin':
-      content = (
-        <SpinScreen
-          reelItems={wheel.reelItems}
-          segmentCount={componentTokens.wheel.segmentCount}
-          onSpinComplete={() => setScreen('result')}
-        />
-      );
+      content = <SpinScreen layers={peel.layers} peeledIds={peel.peeledIds} onSkip={peel.finish} />;
       break;
     case 'result':
       content =
-        wheel.winner && wheel.resultNeighbors ? (
+        peel.winner ? (
           <ResultScreen
-            winner={wheel.winner}
-            neighbors={wheel.resultNeighbors}
+            winner={peel.winner}
+            neighbors={pickNeighbors(peel.layers, peel.winner)}
             segmentCount={componentTokens.wheel.segmentCount}
             onOpenMaps={handleOpenMaps}
             onSpinAgain={handleSpinAgain}

@@ -15,8 +15,9 @@ export interface ReelNeighbors {
 
 // Fills the slots closest to the winner first, wrapping around the list, and
 // never uses a restaurant twice.
-function pickNeighbors(items: Restaurant[], winnerIndex: number): ReelNeighbors {
+export function pickNeighbors(items: Restaurant[], winner: Restaurant): ReelNeighbors {
   const n = items.length;
+  const winnerIndex = items.indexOf(winner);
   const used = new Set([winnerIndex]);
   const take = (offset: number): Restaurant | null => {
     const index = (((winnerIndex + offset) % n) + n) % n;
@@ -39,10 +40,6 @@ export function useWheel(filters: Filters) {
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
-  const [winner, setWinner] = useState<Restaurant | null>(null);
-  const [isSpinning, setIsSpinning] = useState(false);
-  const [reelItems, setReelItems] = useState<Restaurant[]>([]);
-  const [resultNeighbors, setResultNeighbors] = useState<ReelNeighbors | null>(null);
 
   const loadRestaurants = useCallback(async () => {
     if (!location.coords) {
@@ -51,8 +48,6 @@ export function useWheel(filters: Filters) {
     }
     setIsLoading(true);
     setSearchError(null);
-    setWinner(null);
-    setResultNeighbors(null);
     try {
       const results = await searchRestaurants({
         latitude: location.coords.latitude,
@@ -74,39 +69,12 @@ export function useWheel(filters: Filters) {
     }
   }, [location.coords, filters]);
 
-  const landOnReel = useCallback(() => {
-    const items = restaurants;
-    const n = items.length;
-    if (n === 0) return;
-
-    const targetIndex = Math.floor(Math.random() * n);
-    const neighbors = pickNeighbors(items, targetIndex);
-
-    setReelItems(items);
-    setWinner(null);
-    setResultNeighbors(null);
-    setIsSpinning(true);
-
-    setTimeout(() => {
-      setWinner(items[targetIndex]);
-      setResultNeighbors(neighbors);
-      setIsSpinning(false);
-    }, 3000);
-  }, [restaurants]);
-
-  const reset = useCallback(() => {
-    setWinner(null);
-    setResultNeighbors(null);
-  }, []);
-
   // For starting a genuinely fresh search (e.g. after changing filters and
-  // resubmitting) — unlike reset(), this also drops the cached restaurant
-  // list so stale results can't briefly (or permanently, if a caller forgot
-  // to re-trigger loadRestaurants) be mistaken for the new search's results.
+  // resubmitting) — drops the cached restaurant list so stale results can't
+  // briefly (or permanently, if a caller forgot to re-trigger
+  // loadRestaurants) be mistaken for the new search's results.
   const clearResults = useCallback(() => {
     setRestaurants([]);
-    setWinner(null);
-    setResultNeighbors(null);
     setSearchError(null);
   }, []);
 
@@ -114,13 +82,7 @@ export function useWheel(filters: Filters) {
     restaurants,
     isLoading,
     errorMessage: searchError ?? location.errorMessage,
-    winner,
-    isSpinning,
-    reelItems,
-    resultNeighbors,
     loadRestaurants,
-    landOnReel,
-    reset,
     clearResults,
     locationStatus: location.status,
     requestLocation: location.requestLocation,

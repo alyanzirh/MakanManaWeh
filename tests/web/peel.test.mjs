@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict';
+import { after, before, describe, it } from 'node:test';
+import { launchBrowser, openApp, places, respondWith, search } from './helpers.mjs';
+
+const RESULT = "here's where you're eating!";
+
+// Runs in the page before the app: keeps a record of links instead of opening them.
+function recordOpenedLinks() {
+  window.__opened = [];
+  window.open = (url) => {
+    window.__opened.push(String(url));
+    return null;
+  };
+}
+
+// Runs in the page: notes every change to the stack until the result shows, so
+// no layer can come and go between two looks. Peeled layers are aria-hidden.
+function watchPeeling(resultText) {
+  return new Promise((resolve) => {
+    const seen = [];
+    const look = () => {
+      const texts = [...document.querySelectorAll('div')].filter((el) => el.children.length === 0);
+      const heading = texts.map((el) => el.textContent).find((t) => /^(\d+ layers left|this one\.)$/.test(t));
+      if (heading) {
+        const names = texts
+          .filter((el) => /^Place \d+$/.test(el.textContent) && !el.closest('[aria-hidden="true"]'))
+          .map((el) => el.textContent);
+        const last = seen.at(-1);
+        if (!last || last.heading !== heading || last.names.join() !== names.join()) seen.push({ heading, names });
+      }
+      if (texts.some((el) => el.textContent === resultText)) resolve(seen);
+      else requestAnimationFrame(look);
+    };
+    look();
+  });
+}
+
+// The Maps link names the winner, however the result screen happens to look.
+async function readWinner(page) {
+  await page.getByText('open in maps').click();
+  return page.evaluate(() => new URL(window.__opened.at(-1)).searchParams.get('query'));
+}
+
+async function openReady(browser, count) {
+  const page = await openApp(browser, { onSearch: respondWith(places(count)), init: recordOpenedLinks });
+  await search(page);
+  await page.getByText('spin it!').waitFor();
+  return page;
+}
+
+function assertPeeledDownTo(winner, seen, count) {
+  assert.equal(seen[0].names.length, count, 'every restaurant should start in the stack');
+  for (const [i, { heading, names }] of seen.entries()) {
+    assert.equal(new Set(names).size, names.length, `repeated: ${names}`);
+    assert.equal(heading, names.length > 1 ? `${names.length} layers left` : 'this one.');
+    if (i > 0) assert.ok(names.every((name) => seen[i - 1].names.includes(name)), 'a peeled layer came back');
+  }
+  assert.deepEqual(seen.at(-1).names, [winner], 'the last layer should be the winner');
+}
+
+describe('peeling', { concurrency: true }, () => {
+  let browser;
+  before(async () => {
+    browser = await launchBrowser();
+  });
+  after(() => browser?.close());
+
+  for (const count of [2, 3, 10]) {
+    it(`leaves only the winner out of ${count}, every time`, async () => {
+      const page = await openReady(browser, count);
+      for (const button of ['spin it!', 'spin again']) {
+        await page.getByText(button).click();
+        const seen = await page.evaluate(watchPeeling, RESULT);
+        assertPeeledDownTo(await readWinner(page), seen, count);
+      }
+    });
+  }
+
+  it('can be skipped', async () => {
+    const page = await openReady(browser, 10);
+    await page.getByText('spin it!').click();
+    await page.getByText('just tell me').click();
+    await page.getByText(RESULT).waitFor({ timeout: 1500 }); // a full peel takes over 4 seconds
+    assert.match(await readWinner(page), /^Place \d+$/);
+  });
+
+  it('goes straight to the result with one restaurant', async () => {
+    const page = await openReady(browser, 1);
+    await page.getByText('spin it!').click();
+    await page.getByText(RESULT).waitFor({ timeout: 1500 });
+    assert.equal(await readWinner(page), 'Place 1');
+  });
+
+  it('goes straight to the result when motion is reduced', async () => {
+    const page = await openReady(browser, 10);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.getByText('spin it!').click();
+    await page.getByText(RESULT).waitFor({ timeout: 1500 });
+    assert.match(await readWinner(page), /^Place \d+$/);
+  });
+});

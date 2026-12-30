@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo } from 'react-native';
 import { Restaurant } from '../types';
 import { planPeel } from './peelPlan';
 
@@ -25,6 +26,17 @@ export function usePeel() {
 
   useEffect(() => clearTimers, [clearTimers]);
 
+  // A ref, since it only matters at the moment peeling starts.
+  const reduceMotion = useRef(false);
+  useEffect(() => {
+    const update = (enabled: boolean) => {
+      reduceMotion.current = enabled;
+    };
+    AccessibilityInfo.isReduceMotionEnabled().then(update).catch(() => {});
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', update);
+    return () => subscription.remove();
+  }, []);
+
   // For "just tell me": drops whatever is left of the schedule.
   const finish = useCallback(() => {
     clearTimers();
@@ -41,15 +53,16 @@ export function usePeel() {
 
       const winnerIndex = Math.floor(Math.random() * restaurants.length);
       const { steps, endsAt } = planPeel(restaurants.length, winnerIndex);
-      // With a single restaurant there is nothing to peel, so it goes straight
-      // to the result.
+      // Straight to the result when there is only one restaurant, so nothing to
+      // peel, or when the phone is set to reduce motion.
+      const skipPeeling = steps.length === 0 || reduceMotion.current;
       setState({
         layers: restaurants,
         peeledIds: [],
         winner: restaurants[winnerIndex],
-        isPeeling: steps.length > 0,
+        isPeeling: !skipPeeling,
       });
-      if (steps.length === 0) return;
+      if (skipPeeling) return;
 
       timers.current = steps.map(({ index, at }) =>
         setTimeout(() => {
@@ -61,10 +74,5 @@ export function usePeel() {
     [clearTimers, finish]
   );
 
-  const reset = useCallback(() => {
-    clearTimers();
-    setState(IDLE);
-  }, [clearTimers]);
-
-  return { ...state, start, finish, reset };
+  return { ...state, start, finish };
 }
