@@ -77,7 +77,7 @@ describe('peeling', { concurrency: true }, () => {
         const shown = await page.getByText(/^Place \d+$/).allTextContents();
         assert.ok(shown.includes(winner), 'the result should name the winner');
         assert.equal(new Set(shown).size, shown.length, `repeated on the result: ${shown}`);
-        assert.equal(shown.length, Math.min(count, 5), 'the result should show up to two others on each side');
+        assert.equal(shown.length, Math.min(count, 3), 'the result should offer up to two backups');
       }
     });
   }

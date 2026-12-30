@@ -22,10 +22,11 @@ import { FadeIn } from './src/components/FadeIn';
 import { useFilters } from './src/hooks/useFilters';
 import { pickLayers } from './src/hooks/peelPlan';
 import { usePeel } from './src/hooks/usePeel';
-import { pickNeighbors, useWheel } from './src/hooks/useWheel';
+import { useWheel } from './src/hooks/useWheel';
+import { nearestTo } from './src/geo';
 import { LAYER_CAPS } from './src/constants/layerCaps';
 import { widerRadius } from './src/constants/radius';
-import { Filters } from './src/types';
+import { Filters, Restaurant } from './src/types';
 import { colors } from './src/theme/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -125,15 +126,14 @@ function SearchFlow({ filters, setFilters, initialScreen }: SearchFlowProps) {
     handleStartSearch();
   }, [setFilters, handleStartSearch]);
 
-  const handleOpenMaps = useCallback(() => {
-    if (!peel.winner) return;
+  const handleOpenMaps = useCallback((restaurant: Restaurant) => {
     // The place ID picks the exact branch; a name alone could open any outlet of
     // a chain. Maps still requires query, and falls back to it if the ID fails.
-    const query = encodeURIComponent(peel.winner.name);
-    const placeId = encodeURIComponent(peel.winner.id);
+    const query = encodeURIComponent(restaurant.name);
+    const placeId = encodeURIComponent(restaurant.id);
     const url = `https://www.google.com/maps/search/?api=1&query=${query}&query_place_id=${placeId}`;
     Linking.openURL(url);
-  }, [peel.winner]);
+  }, []);
 
   // From Result, Empty and Error — Spin is a brief payoff moment that can be skipped
   // ahead but not cancelled, so there's no way back mid-peel. Filters are left as-is (not
@@ -183,7 +183,8 @@ function SearchFlow({ filters, setFilters, initialScreen }: SearchFlowProps) {
         peel.winner ? (
           <ResultScreen
             winner={peel.winner}
-            neighbors={pickNeighbors(peel.layers, peel.winner)}
+            // Close to the winner, since that is where you'd be when it turns out to be full.
+            backups={nearestTo(peel.winner, peel.layers, 2)}
             onOpenMaps={handleOpenMaps}
             onSpinAgain={handleSpinAgain}
             onChangePreferences={handleChangePreferences}

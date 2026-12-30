@@ -3,34 +3,6 @@ import { CuisineId, Filters, Restaurant } from '../types';
 import { RestaurantSearchError, searchRestaurants } from '../services/restaurantSearch';
 import { useLocation } from './useLocation';
 
-export interface LayerNeighbors {
-  // Display order top-to-bottom: before[0] is furthest above the winner,
-  // before[1] sits directly above it; after[0] sits directly below,
-  // after[1] is furthest below. A slot is null when there aren't enough
-  // other restaurants to fill it.
-  before: [Restaurant | null, Restaurant | null];
-  after: [Restaurant | null, Restaurant | null];
-}
-
-// Fills the slots closest to the winner first, wrapping around the list, and
-// never uses a restaurant twice.
-export function pickNeighbors(items: Restaurant[], winner: Restaurant): LayerNeighbors {
-  const n = items.length;
-  const winnerIndex = items.indexOf(winner);
-  const used = new Set([winnerIndex]);
-  const take = (offset: number): Restaurant | null => {
-    const index = (((winnerIndex + offset) % n) + n) % n;
-    if (used.has(index)) return null;
-    used.add(index);
-    return items[index];
-  };
-  const above = take(-1);
-  const below = take(1);
-  const farAbove = take(-2);
-  const farBelow = take(2);
-  return { before: [farAbove, above], after: [below, farBelow] };
-}
-
 // Mounting this hook is what triggers useLocation's permission prompt (it
 // requests on mount and can't be changed) — callers should only mount this
 // once the user has taken an action that justifies asking for location.

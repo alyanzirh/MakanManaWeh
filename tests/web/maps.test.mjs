@@ -41,4 +41,17 @@ describe('open in maps links to the exact branch', { concurrency: true }, () => 
       assert.equal(url.hash, '');
     });
   }
+
+  it('opens the backup that was tapped, not the winner', async () => {
+    const page = await openApp(browser, { onSearch: respondWith([place(1), place(2)]), init: recordOpenedLinks });
+    await search(page);
+    await page.getByText('start peeling').click();
+    await page.getByText('just tell me').click();
+    await page.getByText("okay, only if it's full:").waitFor();
+    await page.getByRole('button', { name: /^open Place \d in maps$/ }).click();
+    await page.getByText('jom, open maps').click();
+
+    const opened = await page.evaluate(() => window.__opened.map((url) => new URL(url).searchParams.get('query_place_id')));
+    assert.deepEqual([...opened].sort(), ['place-1', 'place-2']);
+  });
 });
