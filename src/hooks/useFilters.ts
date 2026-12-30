@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react';
-import { CuisineId, Filters } from '../types';
+import { useState } from 'react';
+import { Filters } from '../types';
 
 const DEFAULT_FILTERS: Filters = {
   radiusKm: 5,
@@ -12,10 +12,5 @@ const DEFAULT_FILTERS: Filters = {
 // is ever instantiated.
 export function useFilters() {
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
-
-  const setCuisine = useCallback((id: CuisineId) => {
-    setFilters((prev) => ({ ...prev, cuisine: id }));
-  }, []);
-
-  return { filters, setFilters, setCuisine };
+  return { filters, setFilters };
 }

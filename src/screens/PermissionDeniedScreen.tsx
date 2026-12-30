@@ -4,6 +4,7 @@ import * as Location from 'expo-location';
 import { Button } from '../components/Button';
 import { Layer } from '../components/Layer';
 import { Mascot } from '../components/Mascot';
+import { MessageScreen } from '../components/MessageScreen';
 import { colors, text } from '../theme/theme';
 
 interface Props {
@@ -73,22 +74,17 @@ export function PermissionDeniedScreen({ onTryAgain }: Props) {
   }, []);
 
   const { height } = useWindowDimensions();
-  const mascotSize = Math.min(200, height * 0.22);
 
   if (granted) {
     return (
-      <View style={styles.container}>
-        <ScrollView style={styles.scroll} contentContainerStyle={styles.content} alwaysBounceVertical={false}>
-          <Layer tone="pink" style={styles.mascot}>
-            <Mascot variant="happy" size={mascotSize} />
-          </Layer>
-          <Text role="heading" aria-live="polite" style={styles.heading}>
-            {'ha! there\nyou are.'}
-          </Text>
-          <Text style={styles.body}>location is on. now, about that food.</Text>
-        </ScrollView>
-        <Button kind="slab" tone="pandan" label="let's eat" onPress={onTryAgain} />
-      </View>
+      <MessageScreen
+        mascot="happy"
+        pink="mascot"
+        heading={'ha! there\nyou are.'}
+        body="location is on. now, about that food."
+        action={{ label: "let's eat", onPress: onTryAgain }}
+        actionTone="pandan"
+      />
     );
   }
 
@@ -97,7 +93,7 @@ export function PermissionDeniedScreen({ onTryAgain }: Props) {
     <View style={styles.container}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} alwaysBounceVertical={false}>
         <View style={styles.mascot}>
-          <Mascot variant="blindfold" size={mascotSize} />
+          <Mascot variant="blindfold" size={Math.min(200, height * 0.22)} />
         </View>
         <Text role="heading" style={styles.heading}>
           {"eh, can't\nsee you."}
@@ -124,7 +120,6 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1 },
   mascot: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 20 },
   heading: { ...text.title, fontSize: 44, lineHeight: 46, color: colors.magenta, paddingHorizontal: 24, paddingTop: 20, paddingBottom: 14 },
-  body: { ...text.body, color: colors.plum, paddingHorizontal: 24, paddingTop: 4, paddingBottom: 28 },
   step: { minHeight: 72, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 12, paddingVertical: 8 },
   stepNumber: { ...text.title, fontSize: 32, lineHeight: 36, minWidth: 28, color: colors.plum },
   stepText: { ...text.body, flex: 1, fontSize: 19, lineHeight: 23, color: colors.plum },

@@ -6,6 +6,7 @@ import { Chip } from '../components/Chip';
 import { Layer } from '../components/Layer';
 import { Mascot } from '../components/Mascot';
 import { CUISINE_OPTIONS } from '../constants/cuisines';
+import { MAX_RADIUS_KM, MIN_RADIUS_KM } from '../constants/radius';
 import { Filters, WheelSize } from '../types';
 import { colors, componentTokens, onColor, text, Tone } from '../theme/theme';
 
@@ -53,8 +54,8 @@ export function SetupScreen({ filters, onChangeFilters, onSubmit }: Props) {
         <Question tone="pink" title="how far, really?" answer={`${filters.radiusKm} km`}>
           <Slider
             aria-label="how far, in kilometres"
-            minimumValue={1}
-            maximumValue={10}
+            minimumValue={MIN_RADIUS_KM}
+            maximumValue={MAX_RADIUS_KM}
             step={1}
             value={filters.radiusKm}
             onValueChange={(radiusKm) => onChangeFilters({ ...filters, radiusKm })}

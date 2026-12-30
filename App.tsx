@@ -23,7 +23,8 @@ import { FadeIn } from './src/components/FadeIn';
 import { useFilters } from './src/hooks/useFilters';
 import { usePeel } from './src/hooks/usePeel';
 import { pickNeighbors, useWheel } from './src/hooks/useWheel';
-import { CuisineId, Filters } from './src/types';
+import { MAX_RADIUS_KM, WIDEN_STEP_KM } from './src/constants/radius';
+import { Filters } from './src/types';
 import { colors } from './src/theme/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -33,7 +34,6 @@ type ActiveScreen = 'permission-pending' | 'setup' | 'loading' | 'spin' | 'resul
 interface SearchFlowProps {
   filters: Filters;
   setFilters: React.Dispatch<React.SetStateAction<Filters>>;
-  setCuisine: (id: CuisineId) => void;
   initialScreen: ActiveScreen;
 }
 
@@ -41,7 +41,7 @@ interface SearchFlowProps {
 // location (tapping "continue", or "find my food" having skipped
 // permission) — mounting useWheel() is what triggers the OS location prompt,
 // so this component's own mount timing IS the tap-gate.
-function SearchFlow({ filters, setFilters, setCuisine, initialScreen }: SearchFlowProps) {
+function SearchFlow({ filters, setFilters, initialScreen }: SearchFlowProps) {
   const wheel = useWheel(filters);
   const peel = usePeel();
   const [screen, setScreen] = useState<ActiveScreen>(initialScreen);
@@ -119,14 +119,9 @@ function SearchFlow({ filters, setFilters, setCuisine, initialScreen }: SearchFl
   }, [wheel.restaurants.length, handleSpinNow]);
 
   const handleWidenRadius = useCallback(() => {
-    setFilters((prev) => ({ ...prev, radiusKm: prev.radiusKm + 3 }));
-    setScreen('setup');
-  }, [setFilters]);
-
-  const handleChangeCuisine = useCallback(() => {
-    setCuisine('any');
-    setScreen('setup');
-  }, [setCuisine]);
+    setFilters((prev) => ({ ...prev, radiusKm: Math.min(MAX_RADIUS_KM, prev.radiusKm + WIDEN_STEP_KM) }));
+    handleStartSearch();
+  }, [setFilters, handleStartSearch]);
 
   const handleOpenMaps = useCallback(() => {
     if (!peel.winner) return;
@@ -138,7 +133,7 @@ function SearchFlow({ filters, setFilters, setCuisine, initialScreen }: SearchFl
     Linking.openURL(url);
   }, [peel.winner]);
 
-  // From Result and Error — Spin is a brief payoff moment that can be skipped
+  // From Result, Empty and Error — Spin is a brief payoff moment that can be skipped
   // ahead but not cancelled, so there's no way back mid-peel. Filters are left as-is (not
   // reset) since the user isn't wrong, just wants to adjust.
   const handleChangePreferences = useCallback(() => {
@@ -194,7 +189,7 @@ function SearchFlow({ filters, setFilters, setCuisine, initialScreen }: SearchFl
       break;
     case 'empty':
       content = (
-        <EmptyScreen radiusKm={filters.radiusKm} onWidenRadius={handleWidenRadius} onChangeCuisine={handleChangeCuisine} />
+        <EmptyScreen radiusKm={filters.radiusKm} onWidenRadius={handleWidenRadius} onChangePreferences={handleChangePreferences} />
       );
       break;
     case 'error':
@@ -223,7 +218,7 @@ function SearchFlow({ filters, setFilters, setCuisine, initialScreen }: SearchFl
 // location prompt only fires once SearchFlow (and therefore useWheel/
 // useLocation) actually mounts, not before.
 function MainFlow() {
-  const { filters, setFilters, setCuisine } = useFilters();
+  const { filters, setFilters } = useFilters();
   const [wheelActive, setWheelActive] = useState(false);
   const [preActiveScreen, setPreActiveScreen] = useState<'checking' | 'permission' | 'setup'>('checking');
   const [initialActiveScreen, setInitialActiveScreen] = useState<ActiveScreen>('setup');
@@ -284,7 +279,7 @@ function MainFlow() {
 
   return (
     <FadeIn key="active">
-      <SearchFlow filters={filters} setFilters={setFilters} setCuisine={setCuisine} initialScreen={initialActiveScreen} />
+      <SearchFlow filters={filters} setFilters={setFilters} initialScreen={initialActiveScreen} />
     </FadeIn>
   );
 }
