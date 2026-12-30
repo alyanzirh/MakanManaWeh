@@ -38,6 +38,9 @@ export const onColor = {
   magenta: colors.coconut,
 } as const;
 
+// A Kuih Lapis background colour, always used together with its onColor.
+export type Tone = keyof typeof onColor;
+
 export const typography = {
   fontFamily: {
     heading: 'Fredoka_700Bold',
