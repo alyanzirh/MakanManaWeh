@@ -1,12 +1,22 @@
 import React, { useEffect, useState } from 'react';
-import { AppState, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Linking, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import * as Location from 'expo-location';
+import { Button } from '../components/Button';
+import { Layer } from '../components/Layer';
 import { Mascot } from '../components/Mascot';
-import { colors } from '../theme/theme';
+import { colors, text } from '../theme/theme';
 
 interface Props {
   onTryAgain: () => void;
 }
+
+// "open settings" lands on this app's own page, where Android keeps location
+// one level further down than iOS. The last step quotes each phone's wording.
+const STEPS = Platform.select({
+  ios: ['open settings', 'tap location', 'choose “while using the app”'],
+  android: ['open settings', 'tap permissions, then location', 'choose “allow only while using the app”'],
+  default: ["open your browser's settings for this site", 'allow location', 'come back and try again'],
+});
 
 // Distinct from Empty — the cause (permission, not zero search results) and
 // the fix (Settings, not widening the radius/cuisine) are both different.
@@ -62,15 +72,22 @@ export function PermissionDeniedScreen({ onTryAgain }: Props) {
     };
   }, []);
 
+  const { height } = useWindowDimensions();
+  const mascotSize = Math.min(200, height * 0.22);
+
   if (granted) {
     return (
       <View style={styles.container}>
-        <Mascot variant="permission" size={140} />
-        <Text style={styles.title}>you're all set!</Text>
-        <Text style={styles.subtitle}>location access is on — let's find you somewhere to eat.</Text>
-        <Pressable style={styles.button} onPress={onTryAgain}>
-          <Text style={styles.buttonText}>let's go!</Text>
-        </Pressable>
+        <ScrollView style={styles.scroll} contentContainerStyle={styles.content} alwaysBounceVertical={false}>
+          <Layer tone="pink" style={styles.mascot}>
+            <Mascot variant="happy" size={mascotSize} />
+          </Layer>
+          <Text role="heading" aria-live="polite" style={styles.heading}>
+            {'ha! there\nyou are.'}
+          </Text>
+          <Text style={styles.body}>location is on. now, about that food.</Text>
+        </ScrollView>
+        <Button kind="slab" tone="pandan" label="let's eat" onPress={onTryAgain} />
       </View>
     );
   }
@@ -78,24 +95,37 @@ export function PermissionDeniedScreen({ onTryAgain }: Props) {
   const isWeb = Platform.OS === 'web';
   return (
     <View style={styles.container}>
-      <Mascot variant="empty" size={140} />
-      <Text style={styles.title}>we need your location</Text>
-      <Text style={styles.subtitle}>
-        {isWeb
-          ? "allow location for this site in your browser's settings, then try again."
-          : 'enable location access in Settings to find restaurants near you.'}
-      </Text>
-      <Pressable style={styles.button} onPress={isWeb ? onTryAgain : () => Linking.openSettings()}>
-        <Text style={styles.buttonText}>{isWeb ? 'try again' : 'open settings'}</Text>
-      </Pressable>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} alwaysBounceVertical={false}>
+        <View style={styles.mascot}>
+          <Mascot variant="blindfold" size={mascotSize} />
+        </View>
+        <Text role="heading" style={styles.heading}>
+          {"eh, can't\nsee you."}
+        </Text>
+        {STEPS.map((step, i) => (
+          <Layer key={step} tone={i % 2 ? 'coconut' : 'pink'} style={styles.step}>
+            <Text style={styles.stepNumber}>{i + 1}</Text>
+            <Text style={styles.stepText}>{step}</Text>
+          </Layer>
+        ))}
+      </ScrollView>
+      <Button
+        kind="slab"
+        label={isWeb ? 'try again' : 'open settings'}
+        onPress={isWeb ? onTryAgain : () => Linking.openSettings()}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cream, padding: 24 },
-  title: { fontFamily: 'Fredoka_700Bold', fontSize: 17, color: colors.ink, marginBottom: 8 },
-  subtitle: { fontFamily: 'Quicksand_500Medium', fontSize: 12, color: colors.bodyTextOnCream, textAlign: 'center', maxWidth: 190, marginBottom: 24 },
-  button: { backgroundColor: colors.primary, borderRadius: 99, paddingVertical: 13, paddingHorizontal: 32 },
-  buttonText: { fontFamily: 'Quicksand_700Bold', color: colors.white, fontSize: 14 },
+  container: { flex: 1, backgroundColor: colors.coconut },
+  scroll: { flex: 1 },
+  content: { flexGrow: 1 },
+  mascot: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 20 },
+  heading: { ...text.title, fontSize: 44, lineHeight: 46, color: colors.magenta, paddingHorizontal: 24, paddingTop: 20, paddingBottom: 14 },
+  body: { ...text.body, color: colors.plum, paddingHorizontal: 24, paddingTop: 4, paddingBottom: 28 },
+  step: { minHeight: 72, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 12, paddingVertical: 8 },
+  stepNumber: { ...text.title, fontSize: 32, lineHeight: 36, minWidth: 28, color: colors.plum },
+  stepText: { ...text.body, flex: 1, fontSize: 19, lineHeight: 23, color: colors.plum },
 });

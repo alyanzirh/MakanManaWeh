@@ -116,18 +116,18 @@ describe('when something fails', { concurrency: true }, () => {
   async function openWithLocationDenied() {
     const page = await openApp(browser, { onSearch: respondWith(places(6)), init: permissionRevoked });
     await search(page);
-    await page.getByText('we need your location').waitFor();
+    await page.getByText("eh, can't see you.").waitFor();
     return page;
   }
 
   it('explains denied location in browser terms and can ask again', async () => {
     const page = await openWithLocationDenied();
-    await page.getByText("allow location for this site in your browser's settings, then try again.").waitFor();
+    await page.getByText("open your browser's settings for this site").waitFor();
     assert.equal(await page.getByText('open settings').count(), 0, 'browsers have no settings page to open');
 
     // Still blocked: stays on this screen.
     await page.getByText('try again', { exact: true }).click();
-    await page.getByText('we need your location').waitFor();
+    await page.getByText("eh, can't see you.").waitFor();
 
     // Unblocked, so the browser is allowed to ask again.
     await page.evaluate(() => {
@@ -142,8 +142,8 @@ describe('when something fails', { concurrency: true }, () => {
     await page.evaluate(() => {
       window.__permission = 'granted';
     });
-    await page.getByText("you're all set!").waitFor({ timeout: 8000 });
-    await page.getByText("let's go!").click();
+    await page.getByText('ha! there you are.').waitFor({ timeout: 8000 });
+    await page.getByText("let's eat").click();
     await page.getByText('found 6 places').waitFor({ timeout: 8000 });
   });
 });
