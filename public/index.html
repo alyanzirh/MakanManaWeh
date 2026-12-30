@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <!-- viewport-fit=cover lets the app fill the whole iPhone screen. App.tsx's
+         SafeAreaView keeps the content clear of the notch and home bar. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>%WEB_TITLE%</title>
+    <meta name="description" content="Can't decide where to eat? Let the kuih pick a restaurant near you." />
+    <!-- For personal use, so keep it out of search results. -->
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#FFF8F2" />
+    <link rel="manifest" href="/manifest.json" />
+    <!-- iPhone Home Screen: its icon, its label, and opening without Safari's bars. -->
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Nak Makan Mana" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <!-- Expo's default reset, plus the app's background colour so no white shows around it. -->
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+        background-color: #fff8f2;
+      }
+      body {
+        overflow: hidden;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript> You need to enable JavaScript to run this app. </noscript>
+    <div id="root"></div>
+  </body>
+</html>
