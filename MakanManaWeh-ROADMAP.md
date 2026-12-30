@@ -1,7 +1,11 @@
-# MakanManaWeh — Roadmap
+# Nak Makan Mana — Roadmap
 
-A decision-wheel app for picking a nearby restaurant: filter by search radius,
-wheel size, and cuisine, then spin. Built with Expo/React Native, using the
+> Called MakanManaWeh until the December 2026 rebrand, which also replaced the
+> spinning wheel with peeling kuih lapis layers. Older entries below describe
+> the app as it was then.
+
+An app for picking a nearby restaurant: filter by search radius, cuisine and
+number of layers, then peel until one is left. Built with Expo/React Native, using the
 Google Places API (New) for restaurant data.
 
 ## Current status (as of this doc)

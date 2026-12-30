@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "MakanManaWeh",
+    "name": "Nak Makan Mana",
     "slug": "MakanManaWeh",
     "ios": {
       "supportsTablet": false,
@@ -16,7 +16,9 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#F4F2E7"
+        "backgroundImage": "./assets/adaptive-background.png",
+        "monochromeImage": "./assets/adaptive-monochrome.png",
+        "backgroundColor": "#FF9CC2"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.anmsarchives.makanmanaweh"
@@ -30,7 +32,7 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",
-          "backgroundColor": "#F4F2E7",
+          "backgroundColor": "#FFF8F2",
           "imageWidth": 200
         }
       ],

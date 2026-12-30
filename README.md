@@ -1,15 +1,17 @@
-# MakanManaWeh 🎡
+# Nak Makan Mana
 
-A decision-wheel app for picking a nearby restaurant when you can't decide where to eat. Set a search radius and cuisine, spin the wheel, and let it choose for you.
+An app for picking a nearby restaurant when you can't decide where to eat. Set how far and what you're craving, and it peels restaurants away like the layers of a kuih lapis until one is left.
+
+It used to be called MakanManaWeh. The repo, the Expo slug and the package ID (`com.anmsarchives.makanmanaweh`) still use that name on purpose: the Google Places key and the EAS project are tied to them.
 
 ## How it works
 
 1. **Onboarding** — quick intro to what the app does.
 2. **Location permission** — asked with context up front, before the OS prompt.
-3. **Setup** — pick a search radius, wheel size (number of restaurants), and cuisine filter.
+3. **Setup** — pick a search radius, a cuisine, and how many layers (restaurants) to start with.
 4. **Search** — nearby restaurants are pulled from the Google Places API (New) within your filters.
-5. **Spin** — restaurants land on a spinning wheel/reel.
-6. **Result** — see the winner, open it in Maps, spin again, or adjust your filters.
+5. **Peel** — restaurants slide off one by one until only the winner is left. Skippable, and skipped when the phone is set to reduce motion.
+6. **Result** — see the winner, open it in Maps, peel again, or change your answers.
 
 Edge cases are handled explicitly: zero results for the current filters, location permission denied (with a way to retry), and returning users who already granted permission skip straight past the ask.
 
@@ -47,7 +49,7 @@ Then scan the QR code with **Expo Go** on your phone (iOS/Android), or press `i`
 ```bash
 npm run ios      # iOS simulator
 npm run android  # Android emulator
-npm run web      # web (limited — location/wheel UX is built for mobile)
+npm run web      # web (limited — built for mobile)
 ```
 
 ## Tests
