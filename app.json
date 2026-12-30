@@ -42,6 +42,12 @@
           "style": "dark"
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "38ed514f-a46e-47fb-b419-2910e681c79a"
+      }
+    },
+    "owner": "anmsarchivess-team"
   }
 }
