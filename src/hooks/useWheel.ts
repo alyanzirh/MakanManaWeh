@@ -1,10 +1,10 @@
 import { useCallback, useState } from 'react';
 import { CuisineId, Filters, Restaurant } from '../types';
-import { componentTokens } from '../theme/theme';
+import { LAYER_CAPS } from '../constants/layerCaps';
 import { RestaurantSearchError, searchRestaurants } from '../services/restaurantSearch';
 import { useLocation } from './useLocation';
 
-export interface ReelNeighbors {
+export interface LayerNeighbors {
   // Display order top-to-bottom: before[0] is furthest above the winner,
   // before[1] sits directly above it; after[0] sits directly below,
   // after[1] is furthest below. A slot is null when there aren't enough
@@ -15,7 +15,7 @@ export interface ReelNeighbors {
 
 // Fills the slots closest to the winner first, wrapping around the list, and
 // never uses a restaurant twice.
-export function pickNeighbors(items: Restaurant[], winner: Restaurant): ReelNeighbors {
+export function pickNeighbors(items: Restaurant[], winner: Restaurant): LayerNeighbors {
   const n = items.length;
   const winnerIndex = items.indexOf(winner);
   const used = new Set([winnerIndex]);
@@ -54,7 +54,7 @@ export function useWheel(filters: Filters) {
         longitude: location.coords.longitude,
         radiusKm: filters.radiusKm,
         cuisines: filters.cuisine === 'any' ? (['any'] as CuisineId[]) : [filters.cuisine],
-        maxResults: componentTokens.sizeCaps[filters.wheelSize],
+        maxResults: LAYER_CAPS[filters.wheelSize],
       });
       setRestaurants(results);
     } catch (error) {

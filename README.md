@@ -18,8 +18,8 @@ Edge cases are handled explicitly: zero results for the current filters, locatio
 - [Expo SDK 58](https://docs.expo.dev/versions/v58.0.0/) / React Native 0.88, TypeScript
 - [Expo Location](https://docs.expo.dev/versions/v58.0.0/sdk/location/) for foreground location
 - [Google Places API (New)](https://developers.google.com/maps/documentation/places/web-service/nearby-search) (Nearby Search) for restaurant data — needs an API key, see below
-- `react-native-svg` for the wheel graphics, `expo-linear-gradient` for the visual polish
-- Fredoka / Quicksand via `@expo-google-fonts`
+- `react-native-svg` for the mascot
+- Grandstander via `@expo-google-fonts`
 
 ## Getting started
 
@@ -69,7 +69,7 @@ Builds the app for web and checks error messages, asking for location, the peeli
 ```
 App.tsx                   # screen-state machine driving the whole flow
 src/screens/               # one component per screen (Onboarding, Setup, Spin, Result, …)
-src/components/            # DecorativeWheel, Reel, Mascot, FadeIn transition
+src/components/            # PeelStack, Mascot, Layer, Button, Chip, MessageScreen, FadeIn
 src/hooks/                 # useFilters, useLocation, useWheel
 src/services/               # Google Places restaurant search
 src/theme/                  # colors, typography, component tokens

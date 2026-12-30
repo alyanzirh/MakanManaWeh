@@ -4,13 +4,13 @@ import { Button } from '../components/Button';
 import { Layer } from '../components/Layer';
 import { Mascot } from '../components/Mascot';
 import { formatDistance } from '../format';
-import { ReelNeighbors } from '../hooks/useWheel';
+import { LayerNeighbors } from '../hooks/useWheel';
 import { Restaurant } from '../types';
 import { colors, onColor, text, Tone } from '../theme/theme';
 
 interface Props {
   winner: Restaurant;
-  neighbors: ReelNeighbors;
+  neighbors: LayerNeighbors;
   onOpenMaps: () => void;
   onSpinAgain: () => void;
   onChangePreferences: () => void;

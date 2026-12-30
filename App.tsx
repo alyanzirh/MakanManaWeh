@@ -2,8 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, SafeAreaView, StatusBar, StyleSheet, View } from 'react-native';
 import * as Location from 'expo-location';
 import * as SplashScreen from 'expo-splash-screen';
-import { useFonts, Fredoka_600SemiBold, Fredoka_700Bold } from '@expo-google-fonts/fredoka';
-import { Quicksand_500Medium, Quicksand_600SemiBold, Quicksand_700Bold } from '@expo-google-fonts/quicksand';
+import { useFonts } from 'expo-font';
 // Imported per weight so the unused Grandstander weights stay out of the app bundle.
 import { Grandstander_600SemiBold } from '@expo-google-fonts/grandstander/600SemiBold';
 import { Grandstander_800ExtraBold } from '@expo-google-fonts/grandstander/800ExtraBold';
@@ -287,11 +286,6 @@ function MainFlow() {
 export default function App() {
   const [pastOnboarding, setPastOnboarding] = useState(false);
   const [fontsLoaded] = useFonts({
-    Fredoka_600SemiBold,
-    Fredoka_700Bold,
-    Quicksand_500Medium,
-    Quicksand_600SemiBold,
-    Quicksand_700Bold,
     Grandstander_600SemiBold,
     Grandstander_800ExtraBold,
     Grandstander_900Black,

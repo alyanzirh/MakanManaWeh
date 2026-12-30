@@ -6,9 +6,10 @@ import { Chip } from '../components/Chip';
 import { Layer } from '../components/Layer';
 import { Mascot } from '../components/Mascot';
 import { CUISINE_OPTIONS } from '../constants/cuisines';
+import { LAYER_CAPS } from '../constants/layerCaps';
 import { MAX_RADIUS_KM, MIN_RADIUS_KM } from '../constants/radius';
 import { Filters, WheelSize } from '../types';
-import { colors, componentTokens, onColor, text, Tone } from '../theme/theme';
+import { colors, onColor, text, Tone } from '../theme/theme';
 
 interface Props {
   filters: Filters;
@@ -79,7 +80,7 @@ export function SetupScreen({ filters, onChangeFilters, onSubmit }: Props) {
           </View>
         </Question>
 
-        <Question tone="pink" title="how many layers?" answer={`up to ${componentTokens.sizeCaps[filters.wheelSize]}`}>
+        <Question tone="pink" title="how many layers?" answer={`up to ${LAYER_CAPS[filters.wheelSize]}`}>
           <View role="radiogroup" aria-label="how many layers?" style={styles.sizes}>
             {WHEEL_SIZES.map((size) => (
               <Chip

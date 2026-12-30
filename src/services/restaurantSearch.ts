@@ -20,7 +20,7 @@ type BusinessStatus = 'OPERATIONAL' | 'CLOSED_TEMPORARILY' | 'CLOSED_PERMANENTLY
 
 // Decides whether a place should be offered at all, based on what Google
 // reports about it. Places closed for good, for now, or at this hour ruin the
-// whole point of the suggestion, so they must never reach the reel.
+// whole point of the suggestion, so they must never reach the stack.
 // openNow is undefined when Google has no opening hours listed for the place.
 function isSuggestable(status: BusinessStatus | undefined, openNow: boolean | undefined): boolean {
   if (status !== 'OPERATIONAL') return false;
