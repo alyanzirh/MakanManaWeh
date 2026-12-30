@@ -24,7 +24,7 @@ import { useFilters } from './src/hooks/useFilters';
 import { usePeel } from './src/hooks/usePeel';
 import { pickNeighbors, useWheel } from './src/hooks/useWheel';
 import { CuisineId, Filters } from './src/types';
-import { colors, componentTokens } from './src/theme/theme';
+import { colors } from './src/theme/theme';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -186,7 +186,6 @@ function SearchFlow({ filters, setFilters, setCuisine, initialScreen }: SearchFl
           <ResultScreen
             winner={peel.winner}
             neighbors={pickNeighbors(peel.layers, peel.winner)}
-            segmentCount={componentTokens.wheel.segmentCount}
             onOpenMaps={handleOpenMaps}
             onSpinAgain={handleSpinAgain}
             onChangePreferences={handleChangePreferences}

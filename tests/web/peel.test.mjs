@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { launchBrowser, openApp, places, respondWith, search } from './helpers.mjs';
 
-const RESULT = "here's where you're eating!";
+const RESULT = 'peel again lah'; // a button only the result screen has
 
 // Runs in the page before the app: keeps a record of links instead of opening them.
 function recordOpenedLinks() {
@@ -37,7 +37,7 @@ function watchPeeling(resultText) {
 
 // The Maps link names the winner, however the result screen happens to look.
 async function readWinner(page) {
-  await page.getByText('open in maps').click();
+  await page.getByText('jom, open maps').click();
   return page.evaluate(() => new URL(window.__opened.at(-1)).searchParams.get('query'));
 }
 
@@ -68,10 +68,16 @@ describe('peeling', { concurrency: true }, () => {
   for (const count of [2, 3, 10]) {
     it(`leaves only the winner out of ${count}, every time`, async () => {
       const page = await openReady(browser, count);
-      for (const button of ['spin it!', 'spin again']) {
+      for (const button of ['spin it!', 'peel again lah']) {
         await page.getByText(button).click();
         const seen = await page.evaluate(watchPeeling, RESULT);
-        assertPeeledDownTo(await readWinner(page), seen, count);
+        const winner = await readWinner(page);
+        assertPeeledDownTo(winner, seen, count);
+
+        const shown = await page.getByText(/^Place \d+$/).allTextContents();
+        assert.ok(shown.includes(winner), 'the result should name the winner');
+        assert.equal(new Set(shown).size, shown.length, `repeated on the result: ${shown}`);
+        assert.equal(shown.length, Math.min(count, 5), 'the result should show up to two others on each side');
       }
     });
   }
