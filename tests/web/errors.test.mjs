@@ -22,10 +22,13 @@ function locationFails() {
   navigator.geolocation.getCurrentPosition = (success, error, options) =>
     window.__fixed ? original(success, error, options) : error({ code: 2, message: 'raw browser error' });
 }
-// Allowed when the app opens, denied by the time it asks for a position.
+// Allowed when the app opens, denied by the time it asks for a position. Setting
+// window.__permission simulates the user changing it in the browser.
 function permissionRevoked() {
   let calls = 0;
-  navigator.permissions.query = async () => ({ state: calls++ === 0 ? 'granted' : 'denied' });
+  navigator.permissions.query = async () => ({
+    state: window.__permission ?? (calls++ === 0 ? 'granted' : 'denied'),
+  });
 }
 function sendSearchesTo(url) {
   const original = window.fetch;
@@ -110,9 +113,37 @@ describe('when something fails', { concurrency: true }, () => {
     for (const text of ['oops, nothing found', 'widen radius', 'change cuisine']) await page.getByText(text).waitFor();
   });
 
-  it('keeps the permission screen for denied location', async () => {
+  async function openWithLocationDenied() {
     const page = await openApp(browser, { onSearch: respondWith(places(6)), init: permissionRevoked });
     await search(page);
     await page.getByText('we need your location').waitFor();
+    return page;
+  }
+
+  it('explains denied location in browser terms and can ask again', async () => {
+    const page = await openWithLocationDenied();
+    await page.getByText("allow location for this site in your browser's settings, then try again.").waitFor();
+    assert.equal(await page.getByText('open settings').count(), 0, 'browsers have no settings page to open');
+
+    // Still blocked: stays on this screen.
+    await page.getByText('try again', { exact: true }).click();
+    await page.getByText('we need your location').waitFor();
+
+    // Unblocked, so the browser is allowed to ask again.
+    await page.evaluate(() => {
+      window.__permission = 'prompt';
+    });
+    await page.getByText('try again', { exact: true }).click();
+    await page.getByText('found 6 restaurants nearby!').waitFor({ timeout: 8000 });
+  });
+
+  it('notices when denied location is allowed', async () => {
+    const page = await openWithLocationDenied();
+    await page.evaluate(() => {
+      window.__permission = 'granted';
+    });
+    await page.getByText("you're all set!").waitFor({ timeout: 8000 });
+    await page.getByText("let's go!").click();
+    await page.getByText('found 6 restaurants nearby!').waitFor({ timeout: 8000 });
   });
 });

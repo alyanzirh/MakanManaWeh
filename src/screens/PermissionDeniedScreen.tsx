@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AppState, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Location from 'expo-location';
 import { Mascot } from '../components/Mascot';
 import { colors } from '../theme/theme';
@@ -11,7 +11,9 @@ interface Props {
 // Distinct from Empty — the cause (permission, not zero search results) and
 // the fix (Settings, not widening the radius/cuisine) are both different.
 // Once denied, requestForegroundPermissionsAsync can never re-show the OS
-// dialog, so Settings is the only real way forward.
+// dialog, so Settings is the only real way forward. On web there is no
+// settings page to open (Linking.openSettings doesn't exist there), and the
+// browser may ask again once the site is unblocked, so offer a retry instead.
 //
 // The granted state is detected automatically (polling the non-prompting
 // getForegroundPermissionsAsync every 2s, plus a one-time
@@ -73,13 +75,18 @@ export function PermissionDeniedScreen({ onTryAgain }: Props) {
     );
   }
 
+  const isWeb = Platform.OS === 'web';
   return (
     <View style={styles.container}>
       <Mascot variant="empty" size={140} />
       <Text style={styles.title}>we need your location</Text>
-      <Text style={styles.subtitle}>enable location access in Settings to find restaurants near you.</Text>
-      <Pressable style={styles.button} onPress={() => Linking.openSettings()}>
-        <Text style={styles.buttonText}>open settings</Text>
+      <Text style={styles.subtitle}>
+        {isWeb
+          ? "allow location for this site in your browser's settings, then try again."
+          : 'enable location access in Settings to find restaurants near you.'}
+      </Text>
+      <Pressable style={styles.button} onPress={isWeb ? onTryAgain : () => Linking.openSettings()}>
+        <Text style={styles.buttonText}>{isWeb ? 'try again' : 'open settings'}</Text>
       </Pressable>
     </View>
   );
