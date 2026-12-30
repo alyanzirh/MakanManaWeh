@@ -6,8 +6,8 @@ import { CORS, launchBrowser, openApp, places, respondWith, search } from './hel
 // Longer than the app's own limits (12 s for location, 15 s for the search).
 const WAIT_MS = 25000;
 
-const SEARCH_FAILED = "that didn't work";
-const NO_LOCATION = "can't find your location";
+const SEARCH_FAILED = 'aiyo, it collapsed.';
+const NO_LOCATION = 'where are we, ah?';
 const TIMED_OUT = 'the restaurant search took too long. check your connection and try again.';
 
 // These run in the page. Setting window.__fixed ends the simulated problem.

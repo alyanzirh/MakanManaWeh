@@ -195,7 +195,7 @@ function SearchFlow({ filters, setFilters, initialScreen }: SearchFlowProps) {
     case 'error':
       content = (
         <ErrorScreen
-          title={wheel.locationStatus === 'error' ? "can't find your location" : "that didn't work"}
+          problem={wheel.locationStatus === 'error' ? 'location' : 'search'}
           message={wheel.errorMessage ?? 'something went wrong. try again in a bit.'}
           onRetry={handleStartSearch}
           onChangePreferences={handleChangePreferences}

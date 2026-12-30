@@ -1,10 +1,9 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Mascot } from '../components/Mascot';
-import { colors } from '../theme/theme';
+import { MessageScreen } from '../components/MessageScreen';
 
 interface Props {
-  title: string;
+  // What broke: getting a position, or searching for restaurants.
+  problem: 'location' | 'search';
   message: string;
   onRetry: () => void;
   onChangePreferences: () => void;
@@ -13,27 +12,16 @@ interface Props {
 // Something broke (no connection, no GPS fix, search service down). Distinct
 // from Empty, where the search worked but nothing matched: here the same
 // filters may well succeed on a second try, so Retry is the main action.
-export function ErrorScreen({ title, message, onRetry, onChangePreferences }: Props) {
+export function ErrorScreen({ problem, message, onRetry, onChangePreferences }: Props) {
+  const isLocation = problem === 'location';
   return (
-    <View style={styles.container}>
-      <Mascot variant="empty" size={140} />
-      <Text style={styles.title}>{title}</Text>
-      <Text style={styles.subtitle}>{message}</Text>
-      <Pressable style={styles.button} onPress={onRetry}>
-        <Text style={styles.buttonText}>try again</Text>
-      </Pressable>
-      <Pressable onPress={onChangePreferences} hitSlop={8}>
-        <Text style={styles.linkText}>change preferences</Text>
-      </Pressable>
-    </View>
+    <MessageScreen
+      mascot={isLocation ? 'lost' : 'collapsed'}
+      pink={isLocation ? 'mascot' : 'heading'}
+      heading={isLocation ? 'where are\nwe, ah?' : 'aiyo, it\ncollapsed.'}
+      body={message}
+      action={{ label: 'try again', onPress: onRetry }}
+      secondaryAction={{ label: 'change my answers', onPress: onChangePreferences }}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cream, padding: 24 },
-  title: { fontFamily: 'Fredoka_700Bold', fontSize: 17, color: colors.ink, textAlign: 'center', marginBottom: 8 },
-  subtitle: { fontFamily: 'Quicksand_500Medium', fontSize: 12, color: colors.bodyTextOnCream, textAlign: 'center', maxWidth: 220, marginBottom: 24 },
-  button: { backgroundColor: colors.primary, borderRadius: 99, paddingVertical: 13, paddingHorizontal: 32, marginBottom: 10 },
-  buttonText: { fontFamily: 'Quicksand_700Bold', color: colors.white, fontSize: 14 },
-  linkText: { fontFamily: 'Quicksand_700Bold', color: colors.textMuted, fontSize: 12 },
-});
