@@ -50,6 +50,14 @@ npm run android  # Android emulator
 npm run web      # web (limited — location/wheel UX is built for mobile)
 ```
 
+## Browser tests
+
+```bash
+npm run test:web
+```
+
+Builds the app for web and checks error messages, the reel, and the Maps link in a real browser. It takes about a minute. Google Places responses are mocked, so it needs no API key and uses no quota. It uses Edge on Windows and Chrome elsewhere; set `TEST_BROWSER` (`msedge` or `chrome`) to change that. Native-only behavior still needs a real device.
+
 ## Project structure
 
 ```
@@ -59,6 +67,7 @@ src/components/            # DecorativeWheel, Reel, Mascot, FadeIn transition
 src/hooks/                 # useFilters, useLocation, useWheel
 src/services/               # Google Places restaurant search
 src/theme/                  # colors, typography, component tokens
+tests/web/                  # browser tests (npm run test:web)
 ```
 
 ## Status
