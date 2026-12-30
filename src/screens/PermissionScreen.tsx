@@ -1,34 +1,44 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Button } from '../components/Button';
+import { Layer } from '../components/Layer';
 import { Mascot } from '../components/Mascot';
-import { colors } from '../theme/theme';
+import { colors, onColor, text } from '../theme/theme';
 
 interface Props {
   onAllow: () => void;
   onSkip: () => void;
 }
 
+// Explains why before the phone shows its own prompt. The button says
+// "continue", not "allow", because the real choice is made in that prompt.
 export function PermissionScreen({ onAllow, onSkip }: Props) {
+  const { height } = useWindowDimensions();
   return (
     <View style={styles.container}>
-      <Mascot variant="permission" size={140} />
-      <Text style={styles.title}>let's find you somewhere to eat</Text>
-      <Text style={styles.body}>we'll find restaurants near you once you share your location.</Text>
-      <Pressable style={styles.allowButton} onPress={onAllow}>
-        <Text style={styles.allowText}>allow location</Text>
-      </Pressable>
-      <Pressable onPress={onSkip} hitSlop={8}>
-        <Text style={styles.skipText}>maybe later</Text>
-      </Pressable>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} alwaysBounceVertical={false}>
+        <View style={styles.mascot}>
+          <Mascot variant="permission" size={Math.min(210, height * 0.25)} />
+        </View>
+        <Layer tone="pink" style={styles.headingLayer}>
+          <Text role="heading" style={styles.heading}>
+            {'okay, but\nwhere are you?'}
+          </Text>
+        </Layer>
+        <Text style={styles.body}>we use your location to find food nearby, and only while the app is open.</Text>
+      </ScrollView>
+      <Button kind="slab" label="continue" onPress={onAllow} />
+      <Button kind="link" label="maybe later" onPress={onSkip} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cream, padding: 24 },
-  title: { fontFamily: 'Fredoka_700Bold', fontSize: 18, color: colors.ink, marginBottom: 8, textAlign: 'center' },
-  body: { fontFamily: 'Quicksand_500Medium', fontSize: 12, color: colors.bodyTextOnCream, maxWidth: 190, textAlign: 'center', marginBottom: 24 },
-  allowButton: { backgroundColor: colors.primary, borderRadius: 99, paddingVertical: 13, paddingHorizontal: 32, marginBottom: 10 },
-  allowText: { fontFamily: 'Quicksand_700Bold', color: colors.white, fontSize: 14 },
-  skipText: { fontFamily: 'Quicksand_700Bold', color: colors.textMuted, fontSize: 12 },
+  container: { flex: 1, backgroundColor: colors.coconut },
+  scroll: { flex: 1 },
+  content: { flexGrow: 1 },
+  mascot: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 20 },
+  headingLayer: { paddingTop: 24, paddingBottom: 16 },
+  heading: { ...text.title, color: onColor.pink },
+  body: { ...text.body, color: colors.plum, paddingHorizontal: 24, paddingTop: 22, paddingBottom: 20 },
 });

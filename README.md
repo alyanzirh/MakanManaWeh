@@ -62,7 +62,7 @@ Checks the peeling order and pace. Takes about a second.
 npm run test:web
 ```
 
-Builds the app for web and checks error messages, the peeling, and the Maps link in a real browser. It takes about a minute. Google Places responses are mocked, so it needs no API key and uses no quota. It uses Edge on Windows and Chrome elsewhere; set `TEST_BROWSER` (`msedge` or `chrome`) to change that. Native-only behavior still needs a real device.
+Builds the app for web and checks error messages, asking for location, the peeling, and the Maps link in a real browser. It takes about a minute. Google Places responses are mocked, so it needs no API key and uses no quota. It uses Edge on Windows and Chrome elsewhere; set `TEST_BROWSER` (`msedge` or `chrome`) to change that. Native-only behavior still needs a real device.
 
 ## Project structure
 
