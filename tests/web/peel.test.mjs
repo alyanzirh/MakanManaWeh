@@ -82,6 +82,23 @@ describe('peeling', { concurrency: true }, () => {
     });
   }
 
+  it('uses as many layers as chosen out of everything in range', async () => {
+    let request;
+    const page = await openApp(browser, {
+      onSearch: (route) => {
+        request = route.request().postDataJSON();
+        return respondWith(places(20))(route);
+      },
+    });
+    await search(page);
+    await page.getByText('found 20 places').waitFor();
+    await page.getByText('start peeling').click();
+    await page.getByText('10 layers left').waitFor(); // "some", the default
+    // Ranked by distance, a bigger radius would return the same closest places.
+    assert.equal(request.rankPreference, 'POPULARITY');
+    assert.equal(request.maxResultCount, 20);
+  });
+
   it('can be skipped', async () => {
     const page = await openReady(browser, 10);
     await page.getByText('start peeling').click();

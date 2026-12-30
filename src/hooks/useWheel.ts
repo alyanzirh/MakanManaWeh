@@ -1,6 +1,5 @@
 import { useCallback, useState } from 'react';
 import { CuisineId, Filters, Restaurant } from '../types';
-import { LAYER_CAPS } from '../constants/layerCaps';
 import { RestaurantSearchError, searchRestaurants } from '../services/restaurantSearch';
 import { useLocation } from './useLocation';
 
@@ -54,7 +53,6 @@ export function useWheel(filters: Filters) {
         longitude: location.coords.longitude,
         radiusKm: filters.radiusKm,
         cuisines: filters.cuisine === 'any' ? (['any'] as CuisineId[]) : [filters.cuisine],
-        maxResults: LAYER_CAPS[filters.wheelSize],
       });
       setRestaurants(results);
     } catch (error) {

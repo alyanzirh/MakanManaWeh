@@ -8,7 +8,9 @@ import { colors, text } from '../theme/theme';
 interface Props {
   radiusKm: number;
   isReady: boolean;
+  // How many restaurants there are, and how many of them make the stack.
   foundCount: number;
+  layerCount: number;
   onSpinNow: () => void;
 }
 
@@ -75,7 +77,7 @@ function SearchingLayers() {
   );
 }
 
-function getCopy({ radiusKm, isReady, foundCount }: Pick<Props, 'radiusKm' | 'isReady' | 'foundCount'>) {
+function getCopy({ radiusKm, isReady, foundCount, layerCount }: Omit<Props, 'onSpinNow'>) {
   if (!isReady) {
     return { heading: 'hang on,\nstacking layers.', subcopy: `looking within ${formatRadius(radiusKm)}` };
   }
@@ -84,7 +86,7 @@ function getCopy({ radiusKm, isReady, foundCount }: Pick<Props, 'radiusKm' | 'is
     return { heading: 'one layer.\nthat settles it.', subcopy: `found 1 place within ${formatRadius(radiusKm)}`, button: 'show me' };
   }
   return {
-    heading: `${foundCount} layers.\nonly one wins.`,
+    heading: `${layerCount} layers.\nonly one wins.`,
     subcopy: `found ${foundCount} places within ${formatRadius(radiusKm)}`,
     button: 'start peeling',
   };
@@ -92,12 +94,12 @@ function getCopy({ radiusKm, isReady, foundCount }: Pick<Props, 'radiusKm' | 'is
 
 // No separate spinner here — the layers and the mascot (see its "loading"
 // variant) already carry the "in progress" signal.
-export function LoadingScreen({ radiusKm, isReady, foundCount, onSpinNow }: Props) {
+export function LoadingScreen({ radiusKm, isReady, foundCount, layerCount, onSpinNow }: Props) {
   const { height } = useWindowDimensions();
-  const { heading, subcopy, button } = getCopy({ radiusKm, isReady, foundCount });
-  const layerCount = isReady ? foundCount : SEARCHING_LAYERS;
+  const { heading, subcopy, button } = getCopy({ radiusKm, isReady, foundCount, layerCount });
+  const shownLayers = isReady ? layerCount : SEARCHING_LAYERS;
   // Few layers stay layer-sized; many share the space.
-  const stackHeight = Math.min(layerCount * 60, height * 0.36);
+  const stackHeight = Math.min(shownLayers * 60, height * 0.36);
 
   return (
     <View style={styles.container}>
@@ -112,7 +114,7 @@ export function LoadingScreen({ radiusKm, isReady, foundCount, onSpinNow }: Prop
       </View>
       <View style={[styles.stack, { height: stackHeight }]}>
         {isReady ? (
-          Array.from({ length: foundCount }, (_, i) => (
+          Array.from({ length: layerCount }, (_, i) => (
             <View key={i} style={[styles.layer, { backgroundColor: layerColor(i) }]} />
           ))
         ) : (

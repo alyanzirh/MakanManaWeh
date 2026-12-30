@@ -37,7 +37,6 @@ interface SearchParams {
   longitude: number;
   radiusKm: number;
   cuisines: CuisineId[];
-  maxResults: number;
 }
 
 interface PlacesResponse {
@@ -71,6 +70,8 @@ function placeTypesFor(cuisines: CuisineId[]): string[] {
   return Array.from(new Set(ids.flatMap((id) => CUISINE_PLACE_TYPES[id])));
 }
 
+// Everything suggestable in range, nearest first, up to Google's limit. Callers
+// choose how many to use.
 export async function searchRestaurants(params: SearchParams): Promise<Restaurant[]> {
   const apiKey = process.env.EXPO_PUBLIC_GOOGLE_PLACES_API_KEY;
   if (!apiKey) {
@@ -89,8 +90,11 @@ export async function searchRestaurants(params: SearchParams): Promise<Restauran
 
   const body = {
     includedTypes: placeTypesFor(params.cuisines),
-    maxResultCount: Math.min(params.maxResults, MAX_RESULTS_PER_REQUEST),
-    rankPreference: 'DISTANCE',
+    // Always the full page: it costs the same, and some get dropped as closed.
+    maxResultCount: MAX_RESULTS_PER_REQUEST,
+    // Not DISTANCE: that returns the closest 20, so in a busy area a bigger
+    // radius would change nothing.
+    rankPreference: 'POPULARITY',
     locationRestriction: {
       circle: {
         center: { latitude: params.latitude, longitude: params.longitude },
@@ -154,5 +158,5 @@ export async function searchRestaurants(params: SearchParams): Promise<Restauran
   }
 
   results.sort((a, b) => a.distanceMeters - b.distanceMeters);
-  return results.slice(0, params.maxResults);
+  return results;
 }

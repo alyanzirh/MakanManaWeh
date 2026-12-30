@@ -20,8 +20,10 @@ import {
 } from './src/screens';
 import { FadeIn } from './src/components/FadeIn';
 import { useFilters } from './src/hooks/useFilters';
+import { pickLayers } from './src/hooks/peelPlan';
 import { usePeel } from './src/hooks/usePeel';
 import { pickNeighbors, useWheel } from './src/hooks/useWheel';
+import { LAYER_CAPS } from './src/constants/layerCaps';
 import { widerRadius } from './src/constants/radius';
 import { Filters } from './src/types';
 import { colors } from './src/theme/theme';
@@ -43,6 +45,7 @@ interface SearchFlowProps {
 function SearchFlow({ filters, setFilters, initialScreen }: SearchFlowProps) {
   const wheel = useWheel(filters);
   const peel = usePeel();
+  const maxLayers = LAYER_CAPS[filters.wheelSize];
   const [screen, setScreen] = useState<ActiveScreen>(initialScreen);
   const searchAttemptedRef = useRef(false);
 
@@ -98,9 +101,9 @@ function SearchFlow({ filters, setFilters, initialScreen }: SearchFlowProps) {
   }, [wheel]);
 
   const handleSpinNow = useCallback(() => {
-    peel.start(wheel.restaurants);
+    peel.start(pickLayers(wheel.restaurants, maxLayers));
     setScreen('spin');
-  }, [peel.start, wheel.restaurants]);
+  }, [peel.start, wheel.restaurants, maxLayers]);
 
   useEffect(() => {
     if (screen === 'spin' && !peel.isPeeling && peel.winner) {
@@ -166,6 +169,7 @@ function SearchFlow({ filters, setFilters, initialScreen }: SearchFlowProps) {
         <LoadingScreen
           radiusKm={filters.radiusKm}
           isReady={!wheel.isLoading && wheel.restaurants.length > 0}
+          layerCount={Math.min(wheel.restaurants.length, maxLayers)}
           foundCount={wheel.restaurants.length}
           onSpinNow={handleSpinNow}
         />

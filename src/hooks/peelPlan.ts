@@ -26,13 +26,20 @@ export function pauseAfterPeel(layersLeft: number, totalLayers: number): number 
   return Math.min(300, 1800 / totalLayers);
 }
 
-function shuffle(items: number[], random: () => number): number[] {
+function shuffle<T>(items: T[], random: () => number): T[] {
   const result = [...items];
   for (let i = result.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
     [result[i], result[j]] = [result[j], result[i]];
   }
   return result;
+}
+
+// A random few of everything found, in their original order. Picked again for
+// every peel, so "peel again" isn't always the same stack.
+export function pickLayers<T>(found: T[], max: number, random: () => number = Math.random): T[] {
+  const picked = new Set(shuffle(found, random).slice(0, max));
+  return found.filter((item) => picked.has(item));
 }
 
 // The winner is already decided; this only decides how everyone else leaves.
