@@ -15,8 +15,8 @@ Edge cases are handled explicitly: zero results for the current filters, locatio
 
 ## Tech stack
 
-- [Expo](https://docs.expo.dev/versions/v54.0.0/) / React Native (~54), TypeScript
-- [Expo Location](https://docs.expo.dev/versions/v54.0.0/sdk/location/) for foreground location
+- [Expo SDK 58](https://docs.expo.dev/versions/v58.0.0/) / React Native 0.88, TypeScript
+- [Expo Location](https://docs.expo.dev/versions/v58.0.0/sdk/location/) for foreground location
 - [Google Places API (New)](https://developers.google.com/maps/documentation/places/web-service/nearby-search) (Nearby Search) for restaurant data — needs an API key, see below
 - `react-native-svg` for the wheel graphics, `expo-linear-gradient` for the visual polish
 - Fredoka / Quicksand via `@expo-google-fonts`
