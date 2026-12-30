@@ -6,3 +6,4 @@ export { LoadingScreen } from './LoadingScreen';
 export { SpinScreen } from './SpinScreen';
 export { ResultScreen } from './ResultScreen';
 export { EmptyScreen } from './EmptyScreen';
+export { ErrorScreen } from './ErrorScreen';

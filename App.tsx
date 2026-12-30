@@ -13,6 +13,7 @@ import {
   SpinScreen,
   ResultScreen,
   EmptyScreen,
+  ErrorScreen,
 } from './src/screens';
 import { FadeIn } from './src/components/FadeIn';
 import { useFilters } from './src/hooks/useFilters';
@@ -22,7 +23,7 @@ import { colors, componentTokens } from './src/theme/theme';
 
 SplashScreen.preventAutoHideAsync();
 
-type ActiveScreen = 'permission-pending' | 'setup' | 'loading' | 'spin' | 'result' | 'empty' | 'permission-denied';
+type ActiveScreen = 'permission-pending' | 'setup' | 'loading' | 'spin' | 'result' | 'empty' | 'error' | 'permission-denied';
 
 interface SearchFlowProps {
   filters: Filters;
@@ -53,12 +54,18 @@ function SearchFlow({ filters, setFilters, setCuisine, initialScreen }: SearchFl
   // search once per visit here (searchAttemptedRef, not restaurants.length
   // — a resubmit after "change preferences" still has the OLD results
   // cached, so gating on an empty list would skip re-searching entirely),
-  // and routes to Empty on denial/error or a genuine zero-result outcome.
+  // and routes onward when there is nothing to spin: PermissionDenied if
+  // location is off for the app, Error if location or the search failed, and
+  // Empty only when the search worked but matched nothing.
   useEffect(() => {
     if (screen !== 'loading') return;
 
-    if (wheel.locationStatus === 'denied' || wheel.locationStatus === 'error') {
+    if (wheel.locationStatus === 'denied') {
       setScreen('permission-denied');
+      return;
+    }
+    if (wheel.locationStatus === 'error') {
+      setScreen('error');
       return;
     }
     if (wheel.locationStatus !== 'granted') return;
@@ -72,13 +79,16 @@ function SearchFlow({ filters, setFilters, setCuisine, initialScreen }: SearchFl
     }
 
     if (!wheel.isLoading && wheel.restaurants.length === 0) {
-      setScreen('empty');
+      setScreen(wheel.errorMessage ? 'error' : 'empty');
     }
-  }, [screen, wheel.locationStatus, wheel.restaurants.length, wheel.isLoading, wheel.loadRestaurants]);
+  }, [screen, wheel.locationStatus, wheel.restaurants.length, wheel.isLoading, wheel.errorMessage, wheel.loadRestaurants]);
 
-  const handleSetupSubmit = useCallback(() => {
+  // Used by both Setup's submit and Error's "try again". A failed location
+  // lookup is retried too, otherwise its old error would end the new attempt.
+  const handleStartSearch = useCallback(() => {
     searchAttemptedRef.current = false;
     wheel.clearResults();
+    if (wheel.locationStatus === 'error') wheel.requestLocation();
     setScreen('loading');
   }, [wheel]);
 
@@ -121,7 +131,7 @@ function SearchFlow({ filters, setFilters, setCuisine, initialScreen }: SearchFl
     Linking.openURL(url);
   }, [wheel.winner]);
 
-  // From Result only — Spin is a deliberate, brief, uninterruptible payoff
+  // From Result and Error — Spin is a deliberate, brief, uninterruptible payoff
   // moment, so there's no way back mid-spin. Filters are left as-is (not
   // reset) since the user isn't wrong, just wants to adjust.
   const handleChangePreferences = useCallback(() => {
@@ -148,7 +158,7 @@ function SearchFlow({ filters, setFilters, setCuisine, initialScreen }: SearchFl
       );
       break;
     case 'setup':
-      content = <SetupScreen filters={filters} onChangeFilters={setFilters} onSubmit={handleSetupSubmit} />;
+      content = <SetupScreen filters={filters} onChangeFilters={setFilters} onSubmit={handleStartSearch} />;
       break;
     case 'loading':
       content = (
@@ -185,6 +195,16 @@ function SearchFlow({ filters, setFilters, setCuisine, initialScreen }: SearchFl
     case 'empty':
       content = (
         <EmptyScreen radiusKm={filters.radiusKm} onWidenRadius={handleWidenRadius} onChangeCuisine={handleChangeCuisine} />
+      );
+      break;
+    case 'error':
+      content = (
+        <ErrorScreen
+          title={wheel.locationStatus === 'error' ? "can't find your location" : "that didn't work"}
+          message={wheel.errorMessage ?? 'something went wrong. try again in a bit.'}
+          onRetry={handleStartSearch}
+          onChangePreferences={handleChangePreferences}
+        />
       );
       break;
     case 'permission-denied':

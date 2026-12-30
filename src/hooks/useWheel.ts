@@ -27,7 +27,7 @@ export function useWheel(filters: Filters) {
 
   const loadRestaurants = useCallback(async () => {
     if (!location.coords) {
-      setSearchError('Waiting for your location…');
+      setSearchError('still waiting for your location…');
       return;
     }
     setIsLoading(true);
@@ -48,7 +48,7 @@ export function useWheel(filters: Filters) {
       setSearchError(
         error instanceof RestaurantSearchError
           ? error.message
-          : 'Something went wrong searching for restaurants.'
+          : 'something went wrong while searching for restaurants.'
       );
     } finally {
       setIsLoading(false);

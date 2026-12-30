@@ -52,6 +52,8 @@ interface PlacesResponse {
   }[];
 }
 
+// Thrown only when the search itself failed. Finding nothing is a successful
+// search and returns an empty list, so callers can tell the two apart.
 export class RestaurantSearchError extends Error {}
 
 function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
@@ -72,7 +74,7 @@ function placeTypesFor(cuisines: CuisineId[]): string[] {
 export async function searchRestaurants(params: SearchParams): Promise<Restaurant[]> {
   const apiKey = process.env.EXPO_PUBLIC_GOOGLE_PLACES_API_KEY;
   if (!apiKey) {
-    throw new RestaurantSearchError('The restaurant search is not configured (missing API key).');
+    throw new RestaurantSearchError("the restaurant search isn't set up yet (missing API key).");
   }
 
   const headers: Record<string, string> = {
@@ -102,7 +104,10 @@ export async function searchRestaurants(params: SearchParams): Promise<Restauran
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
+  // The body is read inside the same try so the timeout covers it too: a
+  // response can send its headers and then stall.
   let response: Response;
+  let json: PlacesResponse = {};
   try {
     response = await fetch(PLACES_NEARBY_URL, {
       method: 'POST',
@@ -110,11 +115,12 @@ export async function searchRestaurants(params: SearchParams): Promise<Restauran
       body: JSON.stringify(body),
       signal: controller.signal,
     });
+    if (response.ok) json = await response.json();
   } catch (error) {
     throw new RestaurantSearchError(
       controller.signal.aborted
-        ? 'The restaurant search timed out. Check your connection and try again.'
-        : 'Could not reach the restaurant search service. Check your connection and try again.'
+        ? 'the restaurant search took too long. check your connection and try again.'
+        : "we can't reach the restaurant search. check your connection and try again."
     );
   } finally {
     clearTimeout(timeout);
@@ -123,12 +129,10 @@ export async function searchRestaurants(params: SearchParams): Promise<Restauran
   if (!response.ok) {
     throw new RestaurantSearchError(
       response.status === 429
-        ? 'The restaurant search is busy right now. Please try again in a bit.'
-        : `The restaurant search failed (status ${response.status}).`
+        ? 'the restaurant search is busy right now. try again in a bit.'
+        : `the restaurant search didn't work (status ${response.status}).`
     );
   }
-
-  const json: PlacesResponse = await response.json();
 
   const results: Restaurant[] = [];
   for (const place of json.places ?? []) {
@@ -147,10 +151,6 @@ export async function searchRestaurants(params: SearchParams): Promise<Restauran
       address: place.formattedAddress || undefined,
       distanceMeters: haversineMeters(params.latitude, params.longitude, lat, lon),
     });
-  }
-
-  if (results.length === 0) {
-    throw new RestaurantSearchError('No restaurants found nearby. Try a bigger radius or a different cuisine.');
   }
 
   results.sort((a, b) => a.distanceMeters - b.distanceMeters);
