@@ -31,8 +31,8 @@ Google Places API (New) for restaurant data.
       in `src/theme/theme.ts`, Fredoka/Quicksand type, mascot-based icon set
 - [x] Sketch onboarding / first-launch flow (location permission priming
       screen before the OS prompt, so users understand why you're asking)
-- [x] Decide on app icon concept and name-in-App-Store — mascot icon
-      (`src/components/Mascot.tsx`), cropped tight on cream rounded-square
+- [x] Decide on app icon concept and name-in-App-Store — four plates from
+      above, and the chosen one turns into a map pin
 
 ## Phase 2 — Build
 *Where: Claude Code, in the MakanManaWeh folder*
@@ -48,7 +48,7 @@ Google Places API (New) for restaurant data.
 - [x] Polish wheel label overlap for 12+ restaurants — resolved by swapping
       the pie wheel for a reel mechanic (`DecorativeWheel`/`Reel`), which has
       no per-slice legibility limit; wheelSize caps raised to 6/10/15
-- [x] Add app icon / splash screen assets — mascot-based icon, adaptive
+- [x] Add app icon / splash screen assets — plates-and-pin icon, adaptive
       icon, splash, and favicon all replaced from Expo defaults
 
 ## Phase 3 — Test

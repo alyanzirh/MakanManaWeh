@@ -16,9 +16,8 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundImage": "./assets/adaptive-background.png",
         "monochromeImage": "./assets/adaptive-monochrome.png",
-        "backgroundColor": "#FF9CC2"
+        "backgroundColor": "#1F7A45"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.anmsarchives.makanmanaweh"
