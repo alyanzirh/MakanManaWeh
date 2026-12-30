@@ -50,7 +50,13 @@ npm run android  # Android emulator
 npm run web      # web (limited — location/wheel UX is built for mobile)
 ```
 
-## Browser tests
+## Tests
+
+```bash
+npm run test:unit
+```
+
+Checks the peeling order and pace. Takes about a second.
 
 ```bash
 npm run test:web
