@@ -127,7 +127,11 @@ function SearchFlow({ filters, setFilters, setCuisine, initialScreen }: SearchFl
 
   const handleOpenMaps = useCallback(() => {
     if (!wheel.winner) return;
-    const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(wheel.winner.name)}`;
+    // The place ID picks the exact branch; a name alone could open any outlet of
+    // a chain. Maps still requires query, and falls back to it if the ID fails.
+    const query = encodeURIComponent(wheel.winner.name);
+    const placeId = encodeURIComponent(wheel.winner.id);
+    const url = `https://www.google.com/maps/search/?api=1&query=${query}&query_place_id=${placeId}`;
     Linking.openURL(url);
   }, [wheel.winner]);
 
