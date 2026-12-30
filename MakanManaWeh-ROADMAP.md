@@ -36,10 +36,9 @@ Google Places API (New) for restaurant data.
 - [x] Handle edge cases: zero results (EmptyScreen), search service down or
       slow (15 s request timeout in `restaurantSearch.ts`), location permission
       denied (PermissionDeniedScreen, auto-detects when granted later)
-- [ ] Location lookup timeout (kept in view): `getCurrentPositionAsync` in
-      `useLocation.ts` has no time limit, so with no GPS fix the Loading
-      screen can wait forever. Plan: ~12 s timeout, fall back to last known
-      position, otherwise `error` status → retry screen
+- [x] Location lookup timeout: `useLocation.ts` gives up after 12 s, falls
+      back to a last known position up to 30 minutes old, otherwise shows
+      ErrorScreen with a retry (done in Phase 3; device check listed there)
 - [x] Polish wheel label overlap for 12+ restaurants — resolved by swapping
       the pie wheel for a reel mechanic (`DecorativeWheel`/`Reel`), which has
       no per-slice legibility limit; wheelSize caps raised to 6/10/15
@@ -55,10 +54,35 @@ Google Places API (New) for restaurant data.
 > relay prompt was also approved — this layer doesn't exist in a standalone/
 > EAS build, so it's a testing-only artifact.
 
+Bugs fixed:
+
+- [x] Failed searches show the real reason and a retry (ErrorScreen), instead
+      of looking like zero results
+- [x] The same restaurant no longer appears twice on the reel when fewer than
+      5 are found, on both Spin and Result
+- [x] "Open in maps" links to the exact branch, using the Google place ID
+- [x] The location permission screen's button works on web (phones unchanged)
+
+Automated tests:
+
+- [x] Web build works from the repo (`npm run web`), used for testing
+- [x] Browser tests for errors, location, the reel and the Maps link:
+      `npm run test:web`, with Google responses mocked
+
+Still to check on a real device:
+
+- [ ] Location timeout with no GPS fix (airplane mode, indoors), including the
+      last known position fallback, which the browser tests don't cover
+- [ ] "Open in maps" on a chain restaurant opens the right branch
+- [ ] "Open settings" on the location permission screen
 - [ ] Manual pass through every filter combination
 - [ ] Test in an actual dense city area vs. a sparse suburb — place coverage
       and cuisine labels vary by region
 - [ ] Test with location permission denied, and with it revoked mid-use
+
+Open decisions:
+
+- [ ] Whether to skip the spin when only 1 restaurant is found
 - [ ] (Optional) Add Jest unit tests for pure logic (haversine distance,
       cuisine place-type mapping) — `jest-expo` is the standard setup
 
