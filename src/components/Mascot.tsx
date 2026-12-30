@@ -1,183 +1,244 @@
-import React, { useEffect, useRef, useState } from 'react';
-import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
-import { Animated, Easing } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { colors } from '../theme/theme';
 
-const AnimatedPath = Animated.createAnimatedComponent(Path);
-
-export type MascotVariant = 'default' | 'permission' | 'loading' | 'empty' | 'setupIcon';
+export type MascotVariant =
+  | 'default'
+  | 'setupIcon'
+  | 'permission'
+  | 'blindfold'
+  | 'loading'
+  | 'happy'
+  | 'empty'
+  | 'collapsed'
+  | 'lost';
 
 interface Props {
   variant?: MascotVariant;
+  // Width; the height follows from the drawing's proportions.
   size?: number;
-  // Set to false to freeze the loading variant's mouth-cycle/steam once
-  // there's no more waiting to signal (e.g. results have come back).
+  // Only affects `loading`: set to false once there is no more waiting to
+  // signal (e.g. results have come back) and it settles on a happy face.
   animated?: boolean;
 }
 
-interface VariantStyle {
-  bowlColor: string;
-  rimColor: string;
-  mouth: 'smile' | 'frown';
-  showSteam: boolean;
-  showBadge: boolean;
-}
-
-const VARIANT_STYLES: Record<MascotVariant, VariantStyle> = {
-  default: { bowlColor: colors.primary, rimColor: colors.accent, mouth: 'smile', showSteam: true, showBadge: false },
-  setupIcon: { bowlColor: colors.primary, rimColor: colors.accent, mouth: 'smile', showSteam: false, showBadge: false },
-  permission: { bowlColor: colors.primary, rimColor: colors.accent, mouth: 'smile', showSteam: false, showBadge: true },
-  loading: { bowlColor: colors.accent, rimColor: colors.highlight, mouth: 'smile', showSteam: true, showBadge: false },
-  empty: { bowlColor: colors.primary, rimColor: colors.accent, mouth: 'frown', showSteam: false, showBadge: false },
-};
-
-// Bowl body: a rounded, slightly bulging belly tapering to a rounded
-// bottom, with its open top matching the rim ellipse's width so the two
-// shapes read as one bowl rather than a body with a collar stuck on top.
-// Both halves meet the bottom center with a horizontal tangent (via the
-// matching control points on either side of x=65) so the bottom is one
-// smooth curve rather than a pointed cusp.
-const BOWL_PATH = 'M17,53 C10,95 40,108 65,108 C90,108 120,95 113,53 Z';
-// Both mouths share the same corner y (87) so smile/frown sit at the same
-// level and only the curve direction differs.
-const SMILE_PATH = 'M53 87 Q65 96 77 87';
-const FROWN_PATH = 'M53 87 Q65 78 77 87';
-// The loading mascot's mouth cycles through several frames — its own paths,
-// kept separate from SMILE_PATH/FROWN_PATH above, all sharing the same
-// vertical center (y=89, matching the "o"'s cy) so the animation reads as
-// one mouth changing shape in place rather than jumping between frames.
-const LOADING_SMILE_PATH = 'M53 84.5 Q65 93.5 77 84.5';
-// Filled "D on its back" shape (flat top, rounded bottom) for the wide/bold
-// smile frame — a solid open-mouth grin rather than just a thicker stroke.
-const LOADING_WIDE_SMILE_PATH = 'M53,81.5 L77,81.5 C77,91.5 71,96.5 65,96.5 C59,96.5 53,91.5 53,81.5 Z';
-// A short, closed/neutral line — a brief "pause" beat between expressions.
-const LOADING_FLAT_PATH = 'M58 89 L72 89';
-
-type LoadingMouthFrame = 'smile' | 'wideSmile' | 'o' | 'smallO' | 'flat';
-// 'o' and 'smallO' are kept apart (never adjacent, including the loop-back
-// point) so the two round shapes don't sit back-to-back.
-const LOADING_MOUTH_FRAMES: LoadingMouthFrame[] = ['smile', 'wideSmile', 'o', 'wideSmile', 'smallO', 'flat'];
-const LOADING_MOUTH_FRAME_MS = 380;
-
-// Soft S-curves (rather than straight rounded rects) so the steam actually
-// reads as a wisp — each rises from just above the rim and wavers as it
-// goes. Shown on both `default` and `loading`; only `loading` animates it.
-const STEAM_PATHS = [
-  'M44 28 C40 16 48 8 44 -4',
-  'M65 24 C61 10 69 2 65 -12',
-  'M86 28 C90 16 82 8 86 -4',
+const INK = colors.plum;
+const LAYER_COLORS = [
+  colors.pink,
+  colors.coconut,
+  colors.pandan,
+  colors.coconut,
+  colors.pink,
+  colors.coconut,
+  colors.pandan,
 ];
 
-// Gentle staggered rise-and-fade loop for the loading mascot's steam
-// wisps, so they feel like they're actually drifting off hot food.
-function useSteamRise(enabled: boolean, delay: number) {
-  const t = useRef(new Animated.Value(0)).current;
+const BODY = { x: 12, y: 8, width: 106, layerHeight: 14, corner: 14 };
+const BODY_HEIGHT = BODY.layerHeight * LAYER_COLORS.length;
+const RIGHT = BODY.x + BODY.width;
+const BOTTOM = BODY.y + BODY_HEIGHT;
+const EYE_Y = 45;
 
-  useEffect(() => {
-    if (!enabled) {
-      t.stopAnimation();
-      t.setValue(0);
-      return;
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.delay(delay),
-        Animated.timing(t, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
-        Animated.timing(t, { toValue: 0, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [enabled, delay, t]);
+// The end layers carry the rounded corners themselves (corner = layerHeight),
+// so the body needs no clip path.
+const TOP_LAYER = `M${BODY.x} ${BODY.y + BODY.corner} a${BODY.corner} ${BODY.corner} 0 0 1 ${BODY.corner} ${-BODY.corner} H${RIGHT - BODY.corner} a${BODY.corner} ${BODY.corner} 0 0 1 ${BODY.corner} ${BODY.corner} Z`;
+const BOTTOM_LAYER = `M${BODY.x} ${BOTTOM - BODY.corner} H${RIGHT} a${BODY.corner} ${BODY.corner} 0 0 1 ${-BODY.corner} ${BODY.corner} H${BODY.x + BODY.corner} a${BODY.corner} ${BODY.corner} 0 0 1 ${-BODY.corner} ${-BODY.corner} Z`;
 
-  return t;
+function Line({ d, width = 4.5, fill = 'none' }: { d: string; width?: number; fill?: string }) {
+  return <Path d={d} stroke={INK} strokeWidth={width} fill={fill} strokeLinecap="round" strokeLinejoin="round" />;
 }
 
-export function Mascot({ variant = 'default', size = 110, animated = true }: Props) {
-  const style = VARIANT_STYLES[variant];
-  const [loadingMouthIndex, setLoadingMouthIndex] = useState(0);
-  const loadingAnimated = variant === 'loading' && animated;
+function Eye({ x, y = EYE_Y, lookX = 0, lookY = 0 }: { x: number; y?: number; lookX?: number; lookY?: number }) {
+  return (
+    <>
+      <Circle cx={x} cy={y} r={13} fill={colors.white} stroke={INK} strokeWidth={3.5} />
+      <Circle cx={x + lookX} cy={y + lookY} r={5.5} fill={INK} />
+    </>
+  );
+}
+
+function Eyes({ lookX, lookY }: { lookX: number; lookY: number }) {
+  return (
+    <>
+      <Eye x={46} lookX={lookX} lookY={lookY} />
+      <Eye x={84} lookX={lookX} lookY={lookY} />
+    </>
+  );
+}
+
+function Body() {
+  return (
+    <>
+      {LAYER_COLORS.slice(1, -1).map((fill, i) => (
+        // The extra half unit hides hairline gaps between layers.
+        <Rect
+          key={i}
+          x={BODY.x}
+          y={BODY.y + (i + 1) * BODY.layerHeight}
+          width={BODY.width}
+          height={BODY.layerHeight + 0.5}
+          fill={fill}
+        />
+      ))}
+      <Path d={TOP_LAYER} fill={LAYER_COLORS[0]} />
+      <Path d={BOTTOM_LAYER} fill={LAYER_COLORS[LAYER_COLORS.length - 1]} />
+      <Rect
+        x={BODY.x}
+        y={BODY.y}
+        width={BODY.width}
+        height={BODY_HEIGHT}
+        rx={BODY.corner}
+        fill="none"
+        stroke={INK}
+        strokeWidth={4}
+      />
+    </>
+  );
+}
+
+function MapPin() {
+  return (
+    <>
+      <Path
+        d="M104 108 C98 99 88 92 88 82 A16 16 0 0 1 120 82 C120 92 110 99 104 108 Z"
+        fill={colors.magenta}
+        stroke={INK}
+        strokeWidth={4}
+        strokeLinejoin="round"
+      />
+      <Circle cx={104} cy={82} r={5.5} fill={colors.coconut} />
+    </>
+  );
+}
+
+function SideEyeFace() {
+  return (
+    <>
+      <Eyes lookX={6} lookY={-2} />
+      <Line d="M71 24 Q84 15 97 24" />
+      <Line d="M46 72 Q68 88 86 68" width={5} />
+      <Line d="M62 79 C62 92 77 92 77 76" width={3.5} fill={colors.magenta} />
+    </>
+  );
+}
+
+function PermissionFace() {
+  return (
+    <>
+      <Eyes lookX={5} lookY={3} />
+      <Line d="M46 72 Q64 84 80 70" width={5} />
+      <MapPin />
+    </>
+  );
+}
+
+function BlindfoldFace() {
+  return (
+    <>
+      <Rect x={4} y={32} width={122} height={27} rx={8} fill={colors.magenta} stroke={INK} strokeWidth={4} />
+      <Line d="M52 80 Q59 72 66 80 Q73 88 80 79" width={5} />
+    </>
+  );
+}
+
+function HappyFace() {
+  return (
+    <>
+      <Line d="M34 48 Q46 32 58 48" width={5} />
+      <Line d="M72 48 Q84 32 96 48" width={5} />
+      <Line d="M44 68 L86 68 C86 84 76 91 65 91 C54 91 44 84 44 68 Z" width={4} fill={colors.magenta} />
+    </>
+  );
+}
+
+function LostFace() {
+  return (
+    <>
+      <Eye x={46} lookX={-6} lookY={-4} />
+      <Eye x={84} lookX={6} lookY={4} />
+      <Line d="M33 25 Q44 17 54 25" />
+      <Line d="M46 77 Q52 70 58 77 Q64 84 70 77" />
+      <MapPin />
+    </>
+  );
+}
+
+// Watches layers go past below: eyes sweep side to side while the mouth opens
+// and closes. Whole frames rather than tweens, so it runs the same everywhere.
+const LOADING_FRAMES = [
+  { lookX: 0, lookY: 7, mouth: 7 },
+  { lookX: -5, lookY: 5, mouth: 4 },
+  { lookX: 0, lookY: 7, mouth: 7 },
+  { lookX: 5, lookY: 5, mouth: 4 },
+];
+const LOADING_FRAME_MS = 380;
+
+function LoadingFace() {
+  const [index, setIndex] = useState(0);
 
   useEffect(() => {
-    if (!loadingAnimated) {
-      setLoadingMouthIndex(0);
-      return;
-    }
-    const interval = setInterval(() => {
-      setLoadingMouthIndex((i) => (i + 1) % LOADING_MOUTH_FRAMES.length);
-    }, LOADING_MOUTH_FRAME_MS);
+    const interval = setInterval(() => setIndex((i) => (i + 1) % LOADING_FRAMES.length), LOADING_FRAME_MS);
     return () => clearInterval(interval);
-  }, [loadingAnimated]);
+  }, []);
 
-  const loadingMouthFrame = LOADING_MOUTH_FRAMES[loadingMouthIndex];
-
-  // Steam is visible on any variant with showSteam, but only actually
-  // animates on the loading mascot (and only while `animated` is true).
-  const steamAnimated = variant === 'loading' && animated;
-  const steam1 = useSteamRise(style.showSteam && steamAnimated, 0);
-  const steam2 = useSteamRise(style.showSteam && steamAnimated, 250);
-  const steam3 = useSteamRise(style.showSteam && steamAnimated, 500);
-  const steamValues = [steam1, steam2, steam3];
-
+  const frame = LOADING_FRAMES[index];
   return (
-    <Svg width={size} height={size} viewBox="0 0 130 110">
-      {style.showSteam
-        ? STEAM_PATHS.map((d, i) => (
-            <AnimatedPath
-              key={i}
-              d={d}
-              stroke={style.rimColor}
-              strokeWidth={3}
-              fill="none"
-              strokeLinecap="round"
-              transform={[{ translateY: steamValues[i].interpolate({ inputRange: [0, 1], outputRange: [0, -5] }) }]}
-              opacity={steamValues[i].interpolate({ inputRange: [0, 1], outputRange: [0.5, 0.22] })}
-            />
-          ))
-        : null}
+    <>
+      <Eyes lookX={frame.lookX} lookY={frame.lookY} />
+      <Circle cx={65} cy={79} r={frame.mouth} fill={INK} />
+    </>
+  );
+}
 
-      <Path d={BOWL_PATH} fill={style.bowlColor} />
-      {/* thin rim/lip ellipse, drawn on top of the body's top edge so it reads as the bowl's opening */}
-      <Ellipse cx={65} cy={53} rx={48} ry={8} fill={style.rimColor} />
+// Layers that have slid apart, top to bottom. One is thick enough to hold the
+// whole face, which would otherwise get lost among the outlines.
+const COLLAPSED_LAYERS = [
+  { x: 74, y: 5, height: 17, fill: colors.pink },
+  { x: 28, y: 22, height: 17, fill: colors.pandan },
+  { x: 50, y: 39, height: 54, fill: colors.coconut },
+  { x: 20, y: 93, height: 17, fill: colors.pink },
+  { x: 46, y: 110, height: 17, fill: colors.pandan },
+];
 
-      {/* eyes sit right on the seam where the rim ellipse meets the bowl body */}
-      <Circle cx={51} cy={60} r={6} fill={colors.cream} />
-      <Circle cx={79} cy={60} r={6} fill={colors.cream} />
-      <Circle cx={52.5} cy={61} r={3} fill={colors.ink} />
-      <Circle cx={80.5} cy={61} r={3} fill={colors.ink} />
+// The one variant with its own body, since its layers have come apart.
+function CollapsedMascot() {
+  return (
+    <>
+      {COLLAPSED_LAYERS.map((layer, i) => (
+        <Rect key={i} {...layer} width={BODY.width} rx={6} stroke={INK} strokeWidth={4} />
+      ))}
+      <Eye x={84} y={60} lookX={-4} lookY={-4} />
+      <Eye x={122} y={60} lookX={5} lookY={3} />
+      <Line d="M90 85 Q96 77 103 82 Q110 87 116 79" />
+    </>
+  );
+}
 
-      {variant === 'loading' ? (
-        loadingMouthFrame === 'o' ? (
-          <Ellipse cx={65} cy={89} rx={7} ry={9} fill={colors.ink} />
-        ) : loadingMouthFrame === 'smallO' ? (
-          <Ellipse cx={65} cy={89} rx={4} ry={5} fill={colors.ink} />
-        ) : loadingMouthFrame === 'wideSmile' ? (
-          <Path d={LOADING_WIDE_SMILE_PATH} fill={colors.ink} />
-        ) : loadingMouthFrame === 'flat' ? (
-          <Path d={LOADING_FLAT_PATH} stroke={colors.ink} strokeWidth={3.5} fill="none" strokeLinecap="round" />
-        ) : (
-          <Path d={LOADING_SMILE_PATH} stroke={colors.ink} strokeWidth={3.5} fill="none" strokeLinecap="round" />
-        )
-      ) : (
-        <Path
-          d={style.mouth === 'smile' ? SMILE_PATH : FROWN_PATH}
-          stroke={colors.ink}
-          strokeWidth={3.5}
-          fill="none"
-          strokeLinecap="round"
-        />
-      )}
+const FACES: Record<Exclude<MascotVariant, 'collapsed'>, () => React.JSX.Element> = {
+  default: SideEyeFace,
+  setupIcon: SideEyeFace,
+  empty: SideEyeFace,
+  permission: PermissionFace,
+  blindfold: BlindfoldFace,
+  loading: LoadingFace,
+  happy: HappyFace,
+  lost: LostFace,
+};
 
-      {/* single flat-colored pin, matching the source's one-shape icon (no separate hole/dot) */}
-      {style.showBadge ? (
-        <>
-          <Circle cx={101} cy={92} r={15} fill={colors.accent} stroke={colors.cream} strokeWidth={3} />
-          <Path
-            d="M101 83.2 C105.4 83.2 108.6 86.4 108.6 90 C108.6 94.4 101 100.8 101 100.8 C101 100.8 93.4 94.4 93.4 90 C93.4 86.4 96.6 83.2 101 83.2 Z"
-            fill={colors.ink}
-          />
-        </>
-      ) : null}
+export function Mascot({ variant = 'default', size = 110, animated = true }: Props) {
+  if (variant === 'collapsed') {
+    return (
+      <Svg width={size} height={(size * 132) / 190} viewBox="0 0 190 132">
+        <CollapsedMascot />
+      </Svg>
+    );
+  }
+
+  const Face = variant === 'loading' && !animated ? HappyFace : FACES[variant];
+  return (
+    <Svg width={size} height={(size * 116) / 130} viewBox="0 0 130 116">
+      <Body />
+      <Face />
     </Svg>
   );
 }

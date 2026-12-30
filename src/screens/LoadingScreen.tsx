@@ -10,8 +10,8 @@ interface Props {
   onSpinNow: () => void;
 }
 
-// No separate spinner here — the mascot's own animated mouth + rising
-// steam (see Mascot's "loading" variant) already carries the "in
+// No separate spinner here — the mascot's own moving eyes and mouth
+// (see Mascot's "loading" variant) already carry the "in
 // progress" signal, so a second looping affordance would just compete
 // with it for attention.
 export function LoadingScreen({ radiusKm, isReady, foundCount, onSpinNow }: Props) {
