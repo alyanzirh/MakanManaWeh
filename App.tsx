@@ -22,7 +22,7 @@ import { FadeIn } from './src/components/FadeIn';
 import { useFilters } from './src/hooks/useFilters';
 import { usePeel } from './src/hooks/usePeel';
 import { pickNeighbors, useWheel } from './src/hooks/useWheel';
-import { MAX_RADIUS_KM, WIDEN_STEP_KM } from './src/constants/radius';
+import { widerRadius } from './src/constants/radius';
 import { Filters } from './src/types';
 import { colors } from './src/theme/theme';
 
@@ -118,7 +118,7 @@ function SearchFlow({ filters, setFilters, initialScreen }: SearchFlowProps) {
   }, [wheel.restaurants.length, handleSpinNow]);
 
   const handleWidenRadius = useCallback(() => {
-    setFilters((prev) => ({ ...prev, radiusKm: Math.min(MAX_RADIUS_KM, prev.radiusKm + WIDEN_STEP_KM) }));
+    setFilters((prev) => ({ ...prev, radiusKm: widerRadius(prev.radiusKm) ?? prev.radiusKm }));
     handleStartSearch();
   }, [setFilters, handleStartSearch]);
 

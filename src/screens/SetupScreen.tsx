@@ -7,7 +7,7 @@ import { Layer } from '../components/Layer';
 import { Mascot } from '../components/Mascot';
 import { CUISINE_OPTIONS } from '../constants/cuisines';
 import { LAYER_CAPS } from '../constants/layerCaps';
-import { MAX_RADIUS_KM, MIN_RADIUS_KM } from '../constants/radius';
+import { formatRadius, LAST_STOP, radiusAtStop, stopForRadius, travelTime } from '../constants/radius';
 import { Filters, WheelSize } from '../types';
 import { colors, onColor, text, Tone } from '../theme/theme';
 
@@ -52,19 +52,23 @@ export function SetupScreen({ filters, onChangeFilters, onSubmit }: Props) {
           </Text>
         </View>
 
-        <Question tone="pink" title="how far, really?" answer={`${filters.radiusKm} km`}>
+        <Question tone="pink" title="how far, really?" answer={formatRadius(filters.radiusKm)}>
           <Slider
-            aria-label="how far, in kilometres"
-            minimumValue={MIN_RADIUS_KM}
-            maximumValue={MAX_RADIUS_KM}
+            aria-label="how far"
+            // moves between the stops in radius.ts, which aren't evenly spaced
+            minimumValue={0}
+            maximumValue={LAST_STOP}
             step={1}
-            value={filters.radiusKm}
-            onValueChange={(radiusKm) => onChangeFilters({ ...filters, radiusKm })}
+            value={stopForRadius(filters.radiusKm)}
+            onValueChange={(stop) => onChangeFilters({ ...filters, radiusKm: radiusAtStop(stop) })}
             minimumTrackTintColor={colors.magenta}
             maximumTrackTintColor={colors.coconut}
             thumbTintColor={colors.magenta}
             style={styles.slider}
           />
+          <Text aria-live="polite" style={styles.travel}>
+            {travelTime(filters.radiusKm)} at most
+          </Text>
         </Question>
 
         <Question tone="coconut" title="craving apa?">
@@ -111,6 +115,8 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'baseline', gap: 12 },
   title: { flex: 1 },
   slider: { width: '100%', height: 44 },
+  // tucked under the slider, which has empty space around its track
+  travel: { ...text.layer, color: colors.plum, marginTop: -8 },
   cuisines: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   sizes: { flexDirection: 'row', gap: 10 },
 });

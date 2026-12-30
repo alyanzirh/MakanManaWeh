@@ -115,7 +115,7 @@ describe('when something fails', { concurrency: true }, () => {
     }
   });
 
-  it('looks further when nothing is found, up to the 10 km limit', async () => {
+  it('looks further when nothing is found, up to the 5 km limit', async () => {
     const radiuses = [];
     const page = await openApp(browser, {
       onSearch: (route) => {
@@ -124,13 +124,13 @@ describe('when something fails', { concurrency: true }, () => {
       },
     });
     await search(page);
-    await page.getByText('nothing within 5 km').waitFor();
-    await page.getByText('okay, go further').click();
-    await page.getByText('nothing within 8 km').waitFor();
-    await page.getByText('okay, go further').click();
-    await page.getByText("nothing within 10 km, and that's as far as we go.").waitFor();
+    for (const km of [1, 2, 3]) {
+      await page.getByText(`nothing within ${km} km`).waitFor();
+      await page.getByText('okay, go further').click();
+    }
+    await page.getByText("nothing within 5 km, and that's as far as we go.").waitFor();
     assert.equal(await page.getByText('okay, go further').count(), 0, 'there is no further to go');
-    assert.deepEqual(radiuses, [5000, 8000, 10000]);
+    assert.deepEqual(radiuses, [1000, 2000, 3000, 5000]);
   });
 
   async function openWithLocationDenied() {

@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Button } from '../components/Button';
 import { Mascot } from '../components/Mascot';
+import { formatRadius } from '../constants/radius';
 import { colors, text } from '../theme/theme';
 
 interface Props {
@@ -76,15 +77,15 @@ function SearchingLayers() {
 
 function getCopy({ radiusKm, isReady, foundCount }: Pick<Props, 'radiusKm' | 'isReady' | 'foundCount'>) {
   if (!isReady) {
-    return { heading: 'hang on,\nstacking layers.', subcopy: `looking within ${radiusKm} km` };
+    return { heading: 'hang on,\nstacking layers.', subcopy: `looking within ${formatRadius(radiusKm)}` };
   }
   // Nothing to peel with a single restaurant, so it isn't a contest.
   if (foundCount === 1) {
-    return { heading: 'one layer.\nthat settles it.', subcopy: `found 1 place within ${radiusKm} km`, button: 'show me' };
+    return { heading: 'one layer.\nthat settles it.', subcopy: `found 1 place within ${formatRadius(radiusKm)}`, button: 'show me' };
   }
   return {
     heading: `${foundCount} layers.\nonly one wins.`,
-    subcopy: `found ${foundCount} places within ${radiusKm} km`,
+    subcopy: `found ${foundCount} places within ${formatRadius(radiusKm)}`,
     button: 'start peeling',
   };
 }

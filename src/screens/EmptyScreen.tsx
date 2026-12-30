@@ -1,6 +1,6 @@
 import React from 'react';
 import { MessageScreen } from '../components/MessageScreen';
-import { MAX_RADIUS_KM } from '../constants/radius';
+import { formatRadius, widerRadius } from '../constants/radius';
 
 interface Props {
   radiusKm: number;
@@ -14,12 +14,12 @@ const HEADING = 'no layers.\njust plate.';
 // or different answers once it can't get any wider.
 export function EmptyScreen({ radiusKm, onWidenRadius, onChangePreferences }: Props) {
   const changeAnswers = { label: 'change my answers', onPress: onChangePreferences };
-  if (radiusKm >= MAX_RADIUS_KM) {
+  if (widerRadius(radiusKm) === null) {
     return (
       <MessageScreen
         mascot="empty"
         heading={HEADING}
-        body={`nothing within ${radiusKm} km, and that's as far as we go.`}
+        body={`nothing within ${formatRadius(radiusKm)}, and that's as far as we go.`}
         action={changeAnswers}
       />
     );
@@ -28,7 +28,7 @@ export function EmptyScreen({ radiusKm, onWidenRadius, onChangePreferences }: Pr
     <MessageScreen
       mascot="empty"
       heading={HEADING}
-      body={`nothing within ${radiusKm} km. go a bit further?`}
+      body={`nothing within ${formatRadius(radiusKm)}. go a bit further?`}
       action={{ label: 'okay, go further', onPress: onWidenRadius }}
       secondaryAction={changeAnswers}
     />

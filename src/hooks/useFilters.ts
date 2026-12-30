@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { DEFAULT_RADIUS_KM } from '../constants/radius';
 import { Filters } from '../types';
 
 const DEFAULT_FILTERS: Filters = {
-  radiusKm: 5,
+  radiusKm: DEFAULT_RADIUS_KM,
   wheelSize: 'some',
   cuisine: 'any',
 };
