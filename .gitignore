@@ -13,3 +13,4 @@ web-build/
 *.orig.*
 credentials.json
 .env
+.env*.local
