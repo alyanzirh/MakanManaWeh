@@ -5,6 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Restaurant } from '../types';
 import { ReelNeighbors } from '../hooks/useWheel';
 import { colors, componentTokens, shadow } from '../theme/theme';
+import { formatDistance } from '../format';
 
 const ROW_HEIGHT = componentTokens.reelRow.height;
 // 5 visible rows (2 dimmed above/below the highlight) rather than the
@@ -18,10 +19,6 @@ const CENTER_ROW_INDEX = Math.floor(VISIBLE_ROWS / 2);
 // blends the RGB channels toward black as it interpolates, producing a
 // visible muddy/gray band instead of a clean fade into the cream bg.
 const TRANSPARENT_CREAM = 'rgba(244, 242, 231, 0)';
-
-function formatDistance(meters: number): string {
-  return meters < 1000 ? `${Math.round(meters)} m` : `${(meters / 1000).toFixed(1)} km`;
-}
 
 function formatMeta(restaurant: Restaurant): string {
   return [restaurant.category, formatDistance(restaurant.distanceMeters)].filter(Boolean).join(' · ');
